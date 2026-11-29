@@ -30,6 +30,82 @@ export function CraftMasterMyCourses({
   // Active bottom navigation tab (defaults to 'my-courses' on this screen)
   const [activeTab, setActiveTab] = useState<'home' | 'courses' | 'my-courses'>('my-courses')
 
+  // Selected tag filter (defaults to 'All')
+  const [selectedFilter, setSelectedFilter] = useState<string>('All')
+
+  // Available filter tags
+  const filterTags = [
+    'All',
+    'Origami',
+    'Pottery & Clay',
+    'Fiber Arts',
+    'Watercolor',
+  ]
+
+  // Enrolled in-progress courses data
+  const myCourses = [
+    {
+      id: 'ceramics',
+      title: 'Hand-Built Textured Ceramics',
+      category: 'Pottery & Clay',
+      tags: ['Pottery & Clay', 'Ceramics', 'Clay'],
+      module: 'Module 4 of 6',
+      progress: 65,
+      timeLeft: '18m left in session',
+      image:
+        'https://lh3.googleusercontent.com/aida-public/AB6AXuAizJHbDQWLhzw8P_amoacMPJVjVHun_m2CyuHxQiUvZY46dlIHK_UZ5Mdf7lJJxTkf9EdNSq9V8unVSWrnI_4UXQBmL1rdLWvJi50NnEH_1ArpeX62ZRw5N6O2Z-IMDzKmPIFG4WsF-RRVO4oKfYpK8EzlzPXQ5o7BCv6v6rpHhJwh7lgNmZl9NX1XDDqLI1CiAoeppVt-vZdzzoHG3_scridG_jSu_yBnb0kLzDo-_Fbva3TLSKNGfg',
+      alt: 'Hands shaping an organic terracotta ceramic bowl on an artisan wheel',
+    },
+    {
+      id: 'origami',
+      title: 'Modular Paper Stars & Cranes',
+      category: 'Origami',
+      tags: ['Origami', 'Paper Craft'],
+      module: 'Module 3 of 5',
+      progress: 50,
+      timeLeft: '25m left in session',
+      image:
+        'https://lh3.googleusercontent.com/aida-public/AB6AXuC_dAUOyxDxiAbUK4Js3SbLbVR773661genj2GPqCeepAyUZhEFCoT9hZyAAkd2O4PILhLI4I1TYVYat7il042jNcCLeU21I9ygtL5qg9l3gaNOQzqMaAjAIVkSOuRfm9F6t_vOF1SbwSYGnj_0RNWxNuz8Hpj6bDbczon66hNmpi76p75_xWZPNDrOzvOEP7Aa40UOvmJ0i8P5ybp9UqrYXDj0MR0QnJS_ehyA05FeETa5HrLEAZSWVg',
+      alt: 'Japanese origami paper folding art with cranes and lucky stars',
+    },
+    {
+      id: 'knitwear',
+      title: 'Chunky Knitwear & Cozy Loops',
+      category: 'Fiber Arts',
+      tags: ['Fiber Arts', 'Yarn & Weaving', 'Textiles'],
+      module: 'Module 2 of 5',
+      progress: 40,
+      timeLeft: '35m left in session',
+      image:
+        'https://lh3.googleusercontent.com/aida-public/AB6AXuDArmL7OSrInpZOFfmbcPdQPKZmSXe8-cCVIm6KGv29tsbWlYUd1aYKrMwvW4Z8zVOoukd52e--vgXXmGGqjIJqPttZwLvR42E56Qu_DqpZshh2Etg0zlk4_5rJQ5E2_iNRVhLYPn2J9-F674Xrje8gUD6xkvo7pvz3IKG6OC8SJehgfAw23OX57dy0gwfiyC0Go2KUwfKfJRlRuinfa6iRVZTEiM9AMy9JQDiASSBOlUtNbyhb9QZN7w',
+      alt: 'Chunky pastel merino wool yarn, wooden knitting needles, and knit sweater',
+    },
+    {
+      id: 'watercolor',
+      title: 'Botanical Flora & Leaf Blends',
+      category: 'Watercolor',
+      tags: ['Watercolor', 'Botanicals', 'Painting'],
+      module: 'Module 5 of 6',
+      progress: 85,
+      timeLeft: '10m left in session',
+      image:
+        'https://lh3.googleusercontent.com/aida-public/AB6AXuCEsgD2-dqQXlH5dZqU-I2VWo7OtfnevsYE2jHvsJZZDM4YXRZ-rJis-6ia5eWpD9jxyl6wVsp2Jk0c-E-KsyyjMVSdeFvxAwDOI4h4Cg1YMC577UMgcZVoz4uSkmgpafh_nS7CvneDBHTWXIHSWrEcwQfvXzMSNhVPCuZ_exqF7FGkYB37bZa9EvS6mjYCl6tH_-YZm8GkNOP2e2cXm5IAxpzfFw9SyXN0u1qvXXNEbBG4h9AYrqcvTQ',
+      alt: 'Botanical watercolor illustration setup with textured paper, green leaves, and sable brushes',
+    },
+  ]
+
+  // Filter in-progress courses by active tag
+  const filteredCourses = myCourses.filter((course) => {
+    if (selectedFilter === 'All') return true
+    const target = selectedFilter.toLowerCase()
+    return (
+      course.category.toLowerCase().includes(target) ||
+      course.tags.some(
+        (t) => t.toLowerCase().includes(target) || target.includes(t.toLowerCase())
+      )
+    )
+  })
+
   // Handle bottom navigation tab switch
   const handleTabClick = (tab: 'home' | 'courses' | 'my-courses') => {
     setActiveTab(tab)
@@ -52,20 +128,22 @@ export function CraftMasterMyCourses({
       {/* 1. Top App Bar */}
       <header className="bg-surface sticky top-0 z-40 shadow-sm">
         <div className="flex justify-between items-center w-full px-space-md py-space-xs max-w-[430px] mx-auto">
-          <div className="flex items-center gap-space-xs">
-            <button
-              type="button"
-              aria-label="Palette brand icon"
-              className="p-space-xs rounded-full hover:bg-surface-container text-primary transition-transform active:scale-95 flex items-center justify-center cursor-pointer"
-            >
+          {/* Logo & Brand title: Clicking transfers to Home screen */}
+          <button
+            type="button"
+            onClick={() => handleTabClick('home')}
+            className="flex items-center gap-space-xs cursor-pointer hover:opacity-85 transition-opacity"
+            title="Craft Master Home"
+          >
+            <div className="p-space-xs rounded-full hover:bg-surface-container text-primary transition-transform active:scale-95 flex items-center justify-center">
               <span className="material-symbols-outlined" data-icon="palette">
                 palette
               </span>
-            </button>
+            </div>
             <span className="text-headline-sm font-headline-sm font-bold text-primary">
               Craft Master
             </span>
-          </div>
+          </button>
 
           <button
             type="button"
@@ -95,7 +173,7 @@ export function CraftMasterMyCourses({
           <div className="flex items-center gap-space-xs">
             <span className="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
             <p className="text-body-md font-body-md text-on-surface-variant">
-              3 courses in progress
+              {filteredCourses.length} {filteredCourses.length === 1 ? 'course' : 'courses'} in progress
             </p>
           </div>
         </section>
@@ -131,189 +209,119 @@ export function CraftMasterMyCourses({
           </div>
         </section>
 
+        {/* Filter Pills Row */}
+        <section className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 -mx-space-md px-space-md">
+          {filterTags.map((tag) => {
+            const isSelected = selectedFilter === tag
+            return (
+              <button
+                key={tag}
+                type="button"
+                onClick={() => setSelectedFilter(tag)}
+                className={`px-4 py-1.5 rounded-full text-label-md font-label-md shrink-0 transition-all cursor-pointer ${
+                  isSelected
+                    ? 'bg-primary text-on-primary shadow-sm font-semibold'
+                    : 'bg-surface text-on-surface-variant border border-outline-variant hover:bg-surface-container'
+                }`}
+              >
+                {tag}
+              </button>
+            )
+          })}
+        </section>
+
         {/* Courses Cards List */}
         <section className="flex flex-col gap-space-md">
-          
-          {/* Course 1: Hand-Built Textured Ceramics (65%) */}
-          <article className="bg-surface-container-lowest border border-outline-variant/40 rounded-lg overflow-hidden shadow-[0_4px_14px_-2px_rgba(110,80,60,0.08)] transition-all hover:shadow-[0_8px_24px_-4px_rgba(190,129,110,0.22)]">
-            <div className="grid grid-cols-2 h-56 sm:h-60">
-              {/* Left Image Square */}
-              <div className="relative h-full w-full overflow-hidden p-space-xs">
-                <img
-                  className="w-full h-full object-cover rounded-DEFAULT"
-                  alt="Hands shaping an organic terracotta ceramic bowl on an artisan wheel"
-                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuAizJHbDQWLhzw8P_amoacMPJVjVHun_m2CyuHxQiUvZY46dlIHK_UZ5Mdf7lJJxTkf9EdNSq9V8unVSWrnI_4UXQBmL1rdLWvJi50NnEH_1ArpeX62ZRw5N6O2Z-IMDzKmPIFG4WsF-RRVO4oKfYpK8EzlzPXQ5o7BCv6v6rpHhJwh7lgNmZl9NX1XDDqLI1CiAoeppVt-vZdzzoHG3_scridG_jSu_yBnb0kLzDo-_Fbva3TLSKNGfg"
-                />
-                <span className="absolute top-3 left-3 bg-secondary-container/90 backdrop-blur-sm text-secondary px-space-xs py-0.5 rounded-full text-label-sm font-label-sm shadow-sm">
-                  Module 4 of 6
-                </span>
-              </div>
-
-              {/* Right Content */}
-              <div className="p-space-sm flex flex-col justify-between h-full bg-surface-container-low/50">
-                <div className="flex flex-col gap-space-xs">
-                  <div>
-                    <span className="text-label-sm font-label-sm text-secondary uppercase tracking-wider">
-                      Pottery &amp; Clay
+          {filteredCourses.length === 0 ? (
+            <div className="p-8 text-center bg-surface-container-low rounded-2xl border border-outline-variant/40 flex flex-col items-center gap-2">
+              <span className="material-symbols-outlined text-4xl text-primary">bookmark_border</span>
+              <h3 className="text-label-lg font-bold text-on-surface">No courses found</h3>
+              <p className="text-body-sm text-on-surface-variant max-w-[280px]">
+                You have no in-progress courses tagged with "{selectedFilter}".
+              </p>
+              <button
+                type="button"
+                onClick={() => setSelectedFilter('All')}
+                className="mt-2 px-4 py-1.5 rounded-full bg-primary text-on-primary text-label-md font-semibold cursor-pointer active:scale-95 transition-transform"
+              >
+                Show all my courses
+              </button>
+            </div>
+          ) : (
+            filteredCourses.map((course) => (
+              <article
+                key={course.id}
+                className="bg-surface-container-lowest border border-outline-variant/40 rounded-lg overflow-hidden shadow-[0_4px_14px_-2px_rgba(110,80,60,0.08)] transition-all hover:shadow-[0_8px_24px_-4px_rgba(190,129,110,0.22)]"
+              >
+                <div className="grid grid-cols-2 h-56 sm:h-60">
+                  {/* Left Image Square */}
+                  <div className="relative h-full w-full overflow-hidden p-space-xs">
+                    <img
+                      className="w-full h-full object-cover rounded-DEFAULT"
+                      alt={course.alt}
+                      src={course.image}
+                    />
+                    <span className="absolute top-3 left-3 bg-secondary-container/90 backdrop-blur-sm text-secondary px-space-xs py-0.5 rounded-full text-label-sm font-label-sm shadow-sm font-semibold">
+                      {course.module}
                     </span>
-                    <h2 className="text-headline-sm font-headline-sm text-on-surface line-clamp-2 leading-snug">
-                      Hand-Built Textured Ceramics
-                    </h2>
-                  </div>
-                  
-                  {/* Progress bar */}
-                  <div className="flex flex-col gap-1">
-                    <div className="flex justify-between items-center text-label-sm font-label-sm">
-                      <span className="text-on-surface-variant font-label-sm">65% Completed</span>
-                      <span className="text-primary font-bold font-label-sm">65%</span>
-                    </div>
-                    <div className="w-full h-2 bg-surface-variant rounded-full overflow-hidden">
-                      <div className="h-full bg-primary rounded-full transition-all duration-500" style={{ width: '65%' }}></div>
-                    </div>
                   </div>
 
-                  <div className="flex items-center gap-space-2xs text-on-surface-variant text-body-sm font-body-sm">
-                    <span className="material-symbols-outlined text-base" data-icon="schedule">
-                      schedule
-                    </span>
-                    <span>18m left in session</span>
+                  {/* Right Content */}
+                  <div className="p-space-sm flex flex-col justify-between h-full bg-surface-container-low/50">
+                    <div className="flex flex-col gap-space-xs">
+                      <div>
+                        <span className="text-label-sm font-label-sm text-secondary uppercase tracking-wider font-semibold">
+                          {course.category}
+                        </span>
+                        <h2 className="text-headline-sm font-headline-sm text-on-surface line-clamp-2 leading-snug">
+                          {course.title}
+                        </h2>
+                      </div>
+
+                      {/* Progress bar */}
+                      <div className="flex flex-col gap-1">
+                        <div className="flex justify-between items-center text-label-sm font-label-sm">
+                          <span className="text-on-surface-variant font-label-sm">
+                            {course.progress}% Completed
+                          </span>
+                          <span className="text-primary font-bold font-label-sm">
+                            {course.progress}%
+                          </span>
+                        </div>
+                        <div className="w-full h-2 bg-surface-variant rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-primary rounded-full transition-all duration-500"
+                            style={{ width: `${course.progress}%` }}
+                          ></div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-space-2xs text-on-surface-variant text-body-sm font-body-sm">
+                        <span className="material-symbols-outlined text-base" data-icon="schedule">
+                          schedule
+                        </span>
+                        <span>{course.timeLeft}</span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleContinue(course.id)}
+                      className="w-full mt-space-xs bg-primary text-on-primary py-space-xs px-space-sm rounded-full font-label-md text-label-md flex items-center justify-center gap-space-2xs shadow-[0_4px_12px_rgba(131,78,62,0.25)] hover:bg-primary-container active:scale-95 transition-all cursor-pointer"
+                    >
+                      <span>Continue</span>
+                      <span
+                        className="material-symbols-outlined text-sm font-bold"
+                        data-icon="arrow_forward"
+                      >
+                        arrow_forward
+                      </span>
+                    </button>
                   </div>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleContinue('ceramics')}
-                  className="w-full mt-space-xs bg-primary text-on-primary py-space-xs px-space-sm rounded-full font-label-md text-label-md flex items-center justify-center gap-space-2xs shadow-[0_4px_12px_rgba(131,78,62,0.25)] hover:bg-primary-container active:scale-95 transition-all cursor-pointer"
-                >
-                  <span>Continue</span>
-                  <span className="material-symbols-outlined text-sm font-bold" data-icon="arrow_forward">
-                    arrow_forward
-                  </span>
-                </button>
-              </div>
-            </div>
-          </article>
-
-          {/* Course 2: Chunky Knitwear & Cozy Loops (40%) */}
-          <article className="bg-surface-container-lowest border border-outline-variant/40 rounded-lg overflow-hidden shadow-[0_4px_14px_-2px_rgba(110,80,60,0.08)] transition-all hover:shadow-[0_8px_24px_-4px_rgba(190,129,110,0.22)]">
-            <div className="grid grid-cols-2 h-56 sm:h-60">
-              {/* Left Image Square */}
-              <div className="relative h-full w-full overflow-hidden p-space-xs">
-                <img
-                  className="w-full h-full object-cover rounded-DEFAULT"
-                  alt="Chunky pastel merino wool yarn, wooden knitting needles, and knit sweater"
-                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuDArmL7OSrInpZOFfmbcPdQPKZmSXe8-cCVIm6KGv29tsbWlYUd1aYKrMwvW4Z8zVOoukd52e--vgXXmGGqjIJqPttZwLvR42E56Qu_DqpZshh2Etg0zlk4_5rJQ5E2_iNRVhLYPn2J9-F674Xrje8gUD6xkvo7pvz3IKG6OC8SJehgfAw23OX57dy0gwfiyC0Go2KUwfKfJRlRuinfa6iRVZTEiM9AMy9JQDiASSBOlUtNbyhb9QZN7w"
-                />
-                <span className="absolute top-3 left-3 bg-secondary-container/90 backdrop-blur-sm text-secondary px-space-xs py-0.5 rounded-full text-label-sm font-label-sm shadow-sm">
-                  Module 2 of 5
-                </span>
-              </div>
-
-              {/* Right Content */}
-              <div className="p-space-sm flex flex-col justify-between h-full bg-surface-container-low/50">
-                <div className="flex flex-col gap-space-xs">
-                  <div>
-                    <span className="text-label-sm font-label-sm text-secondary uppercase tracking-wider">
-                      Fiber Arts
-                    </span>
-                    <h2 className="text-headline-sm font-headline-sm text-on-surface line-clamp-2 leading-snug">
-                      Chunky Knitwear &amp; Cozy Loops
-                    </h2>
-                  </div>
-
-                  {/* Progress bar */}
-                  <div className="flex flex-col gap-1">
-                    <div className="flex justify-between items-center text-label-sm font-label-sm">
-                      <span className="text-on-surface-variant font-label-sm">40% Completed</span>
-                      <span className="text-primary font-bold font-label-sm">40%</span>
-                    </div>
-                    <div className="w-full h-2 bg-surface-variant rounded-full overflow-hidden">
-                      <div className="h-full bg-primary rounded-full transition-all duration-500" style={{ width: '40%' }}></div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-space-2xs text-on-surface-variant text-body-sm font-body-sm">
-                    <span className="material-symbols-outlined text-base" data-icon="schedule">
-                      schedule
-                    </span>
-                    <span>35m left in session</span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleContinue('knitwear')}
-                  className="w-full mt-space-xs bg-primary text-on-primary py-space-xs px-space-sm rounded-full font-label-md text-label-md flex items-center justify-center gap-space-2xs shadow-[0_4px_12px_rgba(131,78,62,0.25)] hover:bg-primary-container active:scale-95 transition-all cursor-pointer"
-                >
-                  <span>Continue</span>
-                  <span className="material-symbols-outlined text-sm font-bold" data-icon="arrow_forward">
-                    arrow_forward
-                  </span>
-                </button>
-              </div>
-            </div>
-          </article>
-
-          {/* Course 3: Botanical Flora & Leaf Blends (85%) */}
-          <article className="bg-surface-container-lowest border border-outline-variant/40 rounded-lg overflow-hidden shadow-[0_4px_14px_-2px_rgba(110,80,60,0.08)] transition-all hover:shadow-[0_8px_24px_-4px_rgba(190,129,110,0.22)]">
-            <div className="grid grid-cols-2 h-56 sm:h-60">
-              {/* Left Image Square */}
-              <div className="relative h-full w-full overflow-hidden p-space-xs">
-                <img
-                  className="w-full h-full object-cover rounded-DEFAULT"
-                  alt="Botanical watercolor illustration setup with textured paper, green leaves, and sable brushes"
-                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuCEsgD2-dqQXlH5dZqU-I2VWo7OtfnevsYE2jHvsJZZDM4YXRZ-rJis-6ia5eWpD9jxyl6wVsp2Jk0c-E-KsyyjMVSdeFvxAwDOI4h4Cg1YMC577UMgcZVoz4uSkmgpafh_nS7CvneDBHTWXIHSWrEcwQfvXzMSNhVPCuZ_exqF7FGkYB37bZa9EvS6mjYCl6tH_-YZm8GkNOP2e2cXm5IAxpzfFw9SyXN0u1qvXXNEbBG4h9AYrqcvTQ"
-                />
-                <span className="absolute top-3 left-3 bg-secondary-container/90 backdrop-blur-sm text-secondary px-space-xs py-0.5 rounded-full text-label-sm font-label-sm shadow-sm">
-                  Module 5 of 6
-                </span>
-              </div>
-
-              {/* Right Content */}
-              <div className="p-space-sm flex flex-col justify-between h-full bg-surface-container-low/50">
-                <div className="flex flex-col gap-space-xs">
-                  <div>
-                    <span className="text-label-sm font-label-sm text-secondary uppercase tracking-wider">
-                      Watercolor
-                    </span>
-                    <h2 className="text-headline-sm font-headline-sm text-on-surface line-clamp-2 leading-snug">
-                      Botanical Flora &amp; Leaf Blends
-                    </h2>
-                  </div>
-
-                  {/* Progress bar */}
-                  <div className="flex flex-col gap-1">
-                    <div className="flex justify-between items-center text-label-sm font-label-sm">
-                      <span className="text-on-surface-variant font-label-sm">85% Completed</span>
-                      <span className="text-primary font-bold font-label-sm">85%</span>
-                    </div>
-                    <div className="w-full h-2 bg-surface-variant rounded-full overflow-hidden">
-                      <div className="h-full bg-primary rounded-full transition-all duration-500" style={{ width: '85%' }}></div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-space-2xs text-on-surface-variant text-body-sm font-body-sm">
-                    <span className="material-symbols-outlined text-base" data-icon="schedule">
-                      schedule
-                    </span>
-                    <span>10m left in session</span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleContinue('watercolor')}
-                  className="w-full mt-space-xs bg-primary text-on-primary py-space-xs px-space-sm rounded-full font-label-md text-label-md flex items-center justify-center gap-space-2xs shadow-[0_4px_12px_rgba(131,78,62,0.25)] hover:bg-primary-container active:scale-95 transition-all cursor-pointer"
-                >
-                  <span>Continue</span>
-                  <span className="material-symbols-outlined text-sm font-bold" data-icon="arrow_forward">
-                    arrow_forward
-                  </span>
-                </button>
-              </div>
-            </div>
-          </article>
-
+              </article>
+            ))
+          )}
         </section>
 
         {/* Creative Checkpoint Section */}

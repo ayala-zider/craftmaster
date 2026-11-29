@@ -1,13 +1,16 @@
 import { useState } from 'react'
+import type { Course } from '../types/course'
 
 /**
  * Props for CraftMasterCoursesScreen component.
- * Allows parent components to receive navigation and course selection events.
+ * Allows parent components to receive navigation, course selection, and course creation events.
  */
 export interface CraftMasterCoursesScreenProps {
+  courses?: Course[]
   onNavigate?: (tab: 'home' | 'courses' | 'my-courses') => void
   onCourseClick?: (courseId: string) => void
   onCreateCourseClick?: () => void
+  onAddCourse?: (newCourse: Course) => void
 }
 
 /**
@@ -24,9 +27,11 @@ export interface CraftMasterCoursesScreenProps {
  *  7. Bottom navigation bar with "Courses" highlighted as active
  */
 export function CraftMasterCoursesScreen({
+  courses = [],
   onNavigate,
   onCourseClick,
   onCreateCourseClick,
+  onAddCourse,
 }: CraftMasterCoursesScreenProps) {
   // Search query text state
   const [searchQuery, setSearchQuery] = useState<string>('')
@@ -40,12 +45,14 @@ export function CraftMasterCoursesScreen({
   // Active bottom navigation tab (defaults to 'courses' on this screen)
   const [activeTab, setActiveTab] = useState<'home' | 'courses' | 'my-courses'>('courses')
 
-  // Modal form states
+  // Modal form states (starts empty without mock data)
   const [newTitle, setNewTitle] = useState<string>('')
   const [newDifficulty, setNewDifficulty] = useState<'beginner' | 'intermediate' | 'master'>('beginner')
   const [newPitch, setNewPitch] = useState<string>('')
   const [newContent, setNewContent] = useState<string>('')
-  const [tags, setTags] = useState<string[]>(['Clay', 'Botanicals'])
+  const [tags, setTags] = useState<string[]>([])
+  const [tagError, setTagError] = useState<string>('')
+  const [customTagInput, setCustomTagInput] = useState<string>('')
   const [isCreatorBadgeOn, setIsCreatorBadgeOn] = useState<boolean>(true)
 
   // Quick filter categories matching original HTML
@@ -58,6 +65,29 @@ export function CraftMasterCoursesScreen({
     'Embroidery',
   ]
 
+  // Filter dynamic courses by selected tag and search query
+  const filteredCourses = courses.filter((course) => {
+    // Tag matching: matches category or any item in tags array
+    const matchesTag =
+      selectedFilter === 'All' ||
+      course.category.toLowerCase() === selectedFilter.toLowerCase() ||
+      course.tags.some((tag) => tag.toLowerCase() === selectedFilter.toLowerCase())
+
+    // Search query matching
+    const query = searchQuery.trim().toLowerCase()
+    const matchesSearch =
+      query === '' ||
+      course.title.toLowerCase().includes(query) ||
+      course.author.toLowerCase().includes(query) ||
+      course.category.toLowerCase().includes(query) ||
+      course.tags.some((tag) => tag.toLowerCase().includes(query))
+
+    return matchesTag && matchesSearch
+  })
+
+    return matchesTag && matchesSearch
+  })
+
   // Handle bottom navigation tab switch
   const handleTabClick = (tab: 'home' | 'courses' | 'my-courses') => {
     setActiveTab(tab)
@@ -66,15 +96,108 @@ export function CraftMasterCoursesScreen({
     }
   }
 
-  // Handle course creation form submission
+  // Toggle tag helper: adds or removes a tag and clears validation error
+  const toggleTag = (tag: string) => {
+    setTagError('')
+    if (tags.includes(tag)) {
+      setTags((prev) => prev.filter((t) => t !== tag))
+    } else {
+      setTags((prev) => [...prev, tag])
+    }
+  }
+
+  // Add custom tag helper
+  const handleAddCustomTag = () => {
+    const trimmed = customTagInput.trim()
+    if (!trimmed) return
+    if (!tags.includes(trimmed)) {
+      setTags((prev) => [...prev, trimmed])
+      setTagError('')
+    }
+    setCustomTagInput('')
+  }
+
+  // Handle course creation form submission with mandatory tag check
   const handlePublishCourse = (e: React.FormEvent) => {
     e.preventDefault()
+
+    // Enforce mandatory tag selection
+    if (tags.length === 0) {
+      setTagError('Please pick at least one tag for the workshop.')
+      return
+    }
+
+    // Build new dynamic course object
+    const createdCourse: Course = {
+      id: `course-${Date.now()}`,
+      title: newTitle.trim() || 'Untitled Craft Workshop',
+      author: 'You',
+      category: tags[0] || 'Craft',
+      tags: [...tags],
+      level:
+        newDifficulty === 'master'
+          ? 'Master'
+          : newDifficulty === 'intermediate'
+          ? 'Intermediate'
+          : 'Beginner',
+      duration: '45m',
+      image:
+        'https://images.unsplash.com/photo-1452860606245-08befc0ff44b?auto=format&fit=crop&w=600&q=80',
+      alt: newTitle.trim() || 'Handmade craft project',
+      description: newPitch.trim(),
+      progress: 0,
+      stars: 3,
+      createdAt: Date.now(),
+    }
+
+    // Notify parent to add the course dynamically
+    if (onAddCourse) {
+      onAddCourse(createdCourse)
+    }
+
+
+    // Enforce mandatory tag selection
+    if (tags.length === 0) {
+      setTagError('Please pick at least one tag for the workshop.')
+      return
+    }
+
+    // Build new dynamic course object
+    const createdCourse: Course = {
+      id: `course-${Date.now()}`,
+      title: newTitle.trim() || 'Untitled Craft Workshop',
+      author: 'You',
+      category: tags[0] || 'Craft',
+      tags: [...tags],
+      level:
+        newDifficulty === 'master'
+          ? 'Master'
+          : newDifficulty === 'intermediate'
+          ? 'Intermediate'
+          : 'Beginner',
+      duration: '45m',
+      image:
+        'https://images.unsplash.com/photo-1452860606245-08befc0ff44b?auto=format&fit=crop&w=600&q=80',
+      alt: newTitle.trim() || 'Handmade craft project',
+      description: newPitch.trim(),
+      progress: 0,
+      stars: 3,
+      createdAt: Date.now(),
+    }
+
+    // Notify parent to add the course dynamically
+    if (onAddCourse) {
+      onAddCourse(createdCourse)
+    }
+
     // Close modal after publishing
     setIsModalOpen(false)
     // Clear inputs
     setNewTitle('')
     setNewPitch('')
     setNewContent('')
+    setTags([])
+    setTagError('')
   }
 
   // Remove tag helper
@@ -89,15 +212,20 @@ export function CraftMasterCoursesScreen({
       {/* 1. Top App Bar */}
       <header className="sticky top-0 z-40 bg-surface shadow-sm transition-transform">
         <div className="flex justify-between items-center w-full px-space-md py-space-sm max-w-[430px] mx-auto">
-          {/* Logo & Brand title */}
-          <div className="flex items-center gap-space-xs">
+          {/* Logo & Brand title: Clicking transfers to Home screen */}
+          <button
+            type="button"
+            onClick={() => handleTabClick('home')}
+            className="flex items-center gap-space-xs cursor-pointer hover:opacity-85 transition-opacity"
+            title="Craft Master Home"
+          >
             <span className="material-symbols-outlined text-primary text-[28px]" data-icon="palette">
               palette
             </span>
             <span className="text-headline-sm font-headline-sm font-bold text-primary tracking-tight">
               Craft Master
             </span>
-          </div>
+          </button>
 
           <div className="flex items-center gap-space-xs">
             {/* Star reward badge tracker */}
@@ -229,7 +357,7 @@ export function CraftMasterCoursesScreen({
               Explore Workshops
             </h2>
             <span className="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-label-sm font-label-sm font-bold">
-              18 Courses
+              {filteredCourses.length} {filteredCourses.length === 1 ? 'Course' : 'Courses'}
             </span>
           </div>
           <button
@@ -245,259 +373,124 @@ export function CraftMasterCoursesScreen({
 
         {/* 50/50 Square Layout Course Cards Stack */}
         <section className="flex flex-col gap-space-md">
-          
-          {/* Course Card 1: Ceramics */}
-          <article
-            onClick={() => onCourseClick && onCourseClick('ceramics')}
-            className="bg-surface rounded-lg overflow-hidden border border-outline-variant shadow-[0_4px_14px_-2px_rgba(110,80,60,0.08)] hover:shadow-md transition-all flex flex-row h-44 cursor-pointer"
-          >
-            {/* Left 50% Image Square */}
-            <div className="w-1/2 relative bg-surface-container overflow-hidden">
-              <img
-                className="w-full h-full object-cover"
-                alt="Hands shaping a terracotta clay cup on a pottery wheel"
-                src="https://lh3.googleusercontent.com/aida-public/AB6AXuAXVIFleH-dIPj6E770ZN_yvqDCTTlsQbKMdzsf6f1VrA7Qq2TQ9wrRy7y5hmpHslIX7RJF5kGYkiy717f4hBjIlIv0RA9ICqQ6I8ccgQ-t757bVpWPCCHnIqe0xLOIdZD0g6TJ222IeN8p0rQTESaIoi7NYvU50GZ17Wb8aeMeATw_M4CckPSfpBRuyx7-2QSufzhHrRsx12uMqHaLiHy-_oqxxytivJd6G8wLcC-gQs6DzuiX1TBA2A"
-              />
-              <div className="absolute top-2 left-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-surface/90 backdrop-blur-sm text-on-surface text-label-sm font-label-sm border border-outline-variant/50">
-                  Ceramics
-                </span>
-              </div>
+          {courses.length === 0 ? (
+            /* Clean Empty State when no courses have been created yet */
+            <div className="p-8 text-center bg-surface-container-low rounded-2xl border border-outline-variant/40 flex flex-col items-center gap-2">
+              <span className="material-symbols-outlined text-4xl text-primary">draw</span>
+              <h3 className="text-label-lg font-bold text-on-surface">No workshops created yet</h3>
+              <p className="text-body-sm text-on-surface-variant max-w-[280px]">
+                Ready to share your creativity? Click below or tap the plus (+) button above to create your first workshop!
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  if (onCreateCourseClick) {
+                    onCreateCourseClick()
+                  } else {
+                    setIsModalOpen(true)
+                  }
+                }}
+                className="mt-2 px-5 py-2 rounded-full bg-primary text-on-primary text-label-md font-semibold cursor-pointer active:scale-95 transition-transform shadow-sm"
+              >
+                Create New Workshop
+              </button>
             </div>
-
-            {/* Right 50% Info Content */}
-            <div className="w-1/2 p-3.5 flex flex-col justify-between bg-surface">
-              <div>
-                <div className="flex items-center gap-1 mb-1">
-                  <span className="px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed text-label-sm font-label-sm font-bold inline-flex items-center gap-1">
-                    Beginner
-                    <span className="inline-flex items-center text-primary text-[11px] font-bold">
-                      <span className="material-symbols-outlined text-[13px]" data-icon="star" style={{ fontVariationSettings: "'FILL' 1" }}>
-                        star
-                      </span>{' '}
-                      2
+          ) : filteredCourses.length === 0 ? (
+            /* Filter empty state when search or tag doesn't match */
+            <div className="p-8 text-center bg-surface-container-low rounded-2xl border border-outline-variant/40 flex flex-col items-center gap-2">
+              <span className="material-symbols-outlined text-4xl text-primary">search_off</span>
+              <h3 className="text-label-lg font-bold text-on-surface">No workshops found</h3>
+              <p className="text-body-sm text-on-surface-variant max-w-[280px]">
+                No courses match the tag "{selectedFilter}"{searchQuery && ` and search "${searchQuery}"`}.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedFilter('All')
+                  setSearchQuery('')
+                }}
+                className="mt-2 px-4 py-1.5 rounded-full bg-primary text-on-primary text-label-md font-semibold cursor-pointer active:scale-95 transition-transform"
+              >
+                Show all workshops
+              </button>
+            </div>
+          ) : (
+            filteredCourses.map((course) => (
+              <article
+                key={course.id}
+                onClick={() => onCourseClick && onCourseClick(course.id)}
+                className="bg-surface rounded-lg overflow-hidden border border-outline-variant shadow-[0_4px_14px_-2px_rgba(110,80,60,0.08)] hover:shadow-md transition-all flex flex-row h-44 cursor-pointer group active:scale-[0.99]"
+                title={`View ${course.title}`}
+              >
+                {/* Left 50% Image Square */}
+                <div className="w-1/2 relative bg-surface-container overflow-hidden">
+                  <img
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    alt={course.alt || course.title}
+                    src={course.image || 'https://images.unsplash.com/photo-1452860606245-08befc0ff44b?auto=format&fit=crop&w=600&q=80'}
+                  />
+                  <div className="absolute top-2 left-2">
+                    <span className="px-2.5 py-0.5 rounded-full bg-surface/90 backdrop-blur-sm text-on-surface text-label-sm font-label-sm border border-outline-variant/50 font-semibold">
+                      {course.category}
                     </span>
-                  </span>
+                  </div>
                 </div>
-                <h3 className="text-headline-sm font-headline-sm text-on-surface line-clamp-2 leading-tight">
-                  Handbuilt Pinch Pots &amp; Vessels
-                </h3>
-                <p className="text-body-sm font-body-sm text-on-surface-variant mt-0.5 flex items-center gap-1">
-                  <span className="material-symbols-outlined text-[14px] text-tertiary" data-icon="person">
-                    person
-                  </span>
-                  Aria Thorne
-                </p>
-              </div>
-              <div className="pt-2 border-t border-outline-variant/30 flex items-center justify-between">
-                <span className="text-label-sm font-label-sm text-on-surface-variant flex items-center gap-0.5">
-                  <span className="material-symbols-outlined text-[13px]" data-icon="schedule">
-                    schedule
-                  </span>{' '}
-                  45m
-                </span>
-                <button
-                  type="button"
-                  aria-label="View course"
-                  className="w-7 h-7 rounded-full bg-primary/15 text-primary flex items-center justify-center hover:bg-primary hover:text-on-primary transition-colors cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[16px]" data-icon="arrow_forward">
-                    arrow_forward
-                  </span>
-                </button>
-              </div>
-            </div>
-          </article>
 
-          {/* Course Card 2: Macramé */}
-          <article
-            onClick={() => onCourseClick && onCourseClick('macrame')}
-            className="bg-surface rounded-lg overflow-hidden border border-outline-variant shadow-[0_4px_14px_-2px_rgba(110,80,60,0.08)] hover:shadow-md transition-all flex flex-row h-44 cursor-pointer"
-          >
-            {/* Left 50% Image Square */}
-            <div className="w-1/2 relative bg-surface-container overflow-hidden">
-              <img
-                className="w-full h-full object-cover"
-                alt="Intricate macramé woven plant hanger from natural unbleached cord"
-                src="https://lh3.googleusercontent.com/aida-public/AB6AXuBLaW7HeLwxna_BWHbEk2C8VUTJCNV_GTvfdk32_igR6ZlShe5PZk1fsXjCQbxSUlq96KeP0RUz85SVUCD8eCsrjb1z6rvWlG_Qy7E0BYKTBt5lC0oIRD3OOC1kBgP8j017bjWw9nsj-eGYLqo0bhFozU5ZMEUYR73Njg-AGjzUdO6BSgjaPZZau9w49CyflhnoFp-EkiT190EumhPCZG7GJUlQic22IT1pA2pVIyHnaQSq7koRW7779A"
-              />
-              <div className="absolute top-2 left-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-surface/90 backdrop-blur-sm text-on-surface text-label-sm font-label-sm border border-outline-variant/50">
-                  Macramé
-                </span>
-              </div>
-            </div>
-
-            {/* Right 50% Info Content */}
-            <div className="w-1/2 p-3.5 flex flex-col justify-between bg-surface">
-              <div>
-                <div className="flex items-center gap-1 mb-1">
-                  <span className="px-2 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant text-label-sm font-label-sm font-bold inline-flex items-center gap-1">
-                    Intermediate
-                    <span className="inline-flex items-center text-primary text-[11px] font-bold">
-                      <span className="material-symbols-outlined text-[13px]" data-icon="star" style={{ fontVariationSettings: "'FILL' 1" }}>
-                        star
+                {/* Right 50% Info Content */}
+                <div className="w-1/2 p-3.5 flex flex-col justify-between bg-surface">
+                  <div>
+                    <div className="flex items-center gap-1 mb-1">
+                      <span className="px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed text-label-sm font-label-sm font-bold inline-flex items-center gap-1">
+                        {course.level}
+                        <span className="inline-flex items-center text-primary text-[11px] font-bold">
+                          <span
+                            className="material-symbols-outlined text-[13px]"
+                            data-icon="star"
+                            style={{ fontVariationSettings: "'FILL' 1" }}
+                          >
+                            star
+                          </span>{' '}
+                          {course.stars ?? 5}
+                        </span>
+                      </span>
+                    </div>
+                    <h3 className="text-headline-sm font-headline-sm text-on-surface line-clamp-2 leading-tight group-hover:text-primary transition-colors">
+                      {course.title}
+                    </h3>
+                    <p className="text-body-sm font-body-sm text-on-surface-variant mt-0.5 flex items-center gap-1">
+                      <span
+                        className="material-symbols-outlined text-[14px] text-tertiary"
+                        data-icon="person"
+                      >
+                        person
+                      </span>
+                      {course.author}
+                    </p>
+                  </div>
+                  <div className="pt-2 border-t border-outline-variant/30 flex items-center justify-between">
+                    <span className="text-label-sm font-label-sm text-on-surface-variant flex items-center gap-0.5">
+                      <span className="material-symbols-outlined text-[13px]" data-icon="schedule">
+                        schedule
                       </span>{' '}
-                      5
+                      {course.duration}
                     </span>
-                  </span>
+                    <button
+                      type="button"
+                      aria-label="View course"
+                      className="w-7 h-7 rounded-full bg-primary/15 text-primary flex items-center justify-center hover:bg-primary hover:text-on-primary transition-colors cursor-pointer group-hover:bg-primary group-hover:text-on-primary"
+                    >
+                      <span
+                        className="material-symbols-outlined text-[16px]"
+                        data-icon="arrow_forward"
+                      >
+                        arrow_forward
+                      </span>
+                    </button>
+                  </div>
                 </div>
-                <h3 className="text-headline-sm font-headline-sm text-on-surface line-clamp-2 leading-tight">
-                  Boho Tapestry &amp; Lark Head Knots
-                </h3>
-                <p className="text-body-sm font-body-sm text-on-surface-variant mt-0.5 flex items-center gap-1">
-                  <span className="material-symbols-outlined text-[14px] text-tertiary" data-icon="person">
-                    person
-                  </span>
-                  Kaelen Voss
-                </p>
-              </div>
-              <div className="pt-2 border-t border-outline-variant/30 flex items-center justify-between">
-                <span className="text-label-sm font-label-sm text-on-surface-variant flex items-center gap-0.5">
-                  <span className="material-symbols-outlined text-[13px]" data-icon="schedule">
-                    schedule
-                  </span>{' '}
-                  1h 20m
-                </span>
-                <button
-                  type="button"
-                  aria-label="View course"
-                  className="w-7 h-7 rounded-full bg-primary/15 text-primary flex items-center justify-center hover:bg-primary hover:text-on-primary transition-colors cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[16px]" data-icon="arrow_forward">
-                    arrow_forward
-                  </span>
-                </button>
-              </div>
-            </div>
-          </article>
-
-          {/* Course Card 3: Origami */}
-          <article
-            onClick={() => onCourseClick && onCourseClick('origami')}
-            className="bg-surface rounded-lg overflow-hidden border border-outline-variant shadow-[0_4px_14px_-2px_rgba(110,80,60,0.08)] hover:shadow-md transition-all flex flex-row h-44 cursor-pointer"
-          >
-            {/* Left 50% Image Square */}
-            <div className="w-1/2 relative bg-surface-container overflow-hidden">
-              <img
-                className="w-full h-full object-cover"
-                alt="Complex 3D geometric paper origami sculpture"
-                src="https://lh3.googleusercontent.com/aida-public/AB6AXuC_dAUOyxDxiAbUK4Js3SbLbVR773661genj2GPqCeepAyUZhEFCoT9hZyAAkd2O4PILhLI4I1TYVYat7il042jNcCLeU21I9ygtL5qg9l3gaNOQzqMaAjAIVkSOuRfm9F6t_vOF1SbwSYGnj_0RNWxNuz8Hpj6bDbczon66hNmpi76p75_xWZPNDrOzvOEP7Aa40UOvmJ0i8P5ybp9UqrYXDj0MR0QnJS_ehyA05FeETa5HrLEAZSWVg"
-              />
-              <div className="absolute top-2 left-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-surface/90 backdrop-blur-sm text-on-surface text-label-sm font-label-sm border border-outline-variant/50">
-                  Origami
-                </span>
-              </div>
-            </div>
-
-            {/* Right 50% Info Content */}
-            <div className="w-1/2 p-3.5 flex flex-col justify-between bg-surface">
-              <div>
-                <div className="flex items-center gap-1 mb-1">
-                  <span className="px-2 py-0.5 rounded-full bg-primary/20 text-primary text-label-sm font-label-sm font-bold inline-flex items-center gap-1">
-                    Master
-                    <span className="inline-flex items-center text-primary text-[11px] font-bold">
-                      <span className="material-symbols-outlined text-[13px]" data-icon="star" style={{ fontVariationSettings: "'FILL' 1" }}>
-                        star
-                      </span>{' '}
-                      8
-                    </span>
-                  </span>
-                </div>
-                <h3 className="text-headline-sm font-headline-sm text-on-surface line-clamp-2 leading-tight">
-                  Modular Polyhedra &amp; Tessellations
-                </h3>
-                <p className="text-body-sm font-body-sm text-on-surface-variant mt-0.5 flex items-center gap-1">
-                  <span className="material-symbols-outlined text-[14px] text-tertiary" data-icon="person">
-                    person
-                  </span>
-                  Kenji Sato
-                </p>
-              </div>
-              <div className="pt-2 border-t border-outline-variant/30 flex items-center justify-between">
-                <span className="text-label-sm font-label-sm text-on-surface-variant flex items-center gap-0.5">
-                  <span className="material-symbols-outlined text-[13px]" data-icon="schedule">
-                    schedule
-                  </span>{' '}
-                  2h 45m
-                </span>
-                <button
-                  type="button"
-                  aria-label="View course"
-                  className="w-7 h-7 rounded-full bg-primary/15 text-primary flex items-center justify-center hover:bg-primary hover:text-on-primary transition-colors cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[16px]" data-icon="arrow_forward">
-                    arrow_forward
-                  </span>
-                </button>
-              </div>
-            </div>
-          </article>
-
-          {/* Course Card 4: Embroidery */}
-          <article
-            onClick={() => onCourseClick && onCourseClick('embroidery')}
-            className="bg-surface rounded-lg overflow-hidden border border-outline-variant shadow-[0_4px_14px_-2px_rgba(110,80,60,0.08)] hover:shadow-md transition-all flex flex-row h-44 cursor-pointer"
-          >
-            {/* Left 50% Image Square */}
-            <div className="w-1/2 relative bg-surface-container overflow-hidden">
-              <img
-                className="w-full h-full object-cover"
-                alt="Wooden embroidery hoop framing wild meadow botanical stitches"
-                src="https://lh3.googleusercontent.com/aida-public/AB6AXuDwWfQIUIrOI6Xrb9H2wZ0bYgrlpZJlRStn4NUDS0o6y0G4vrN5nv4vW05d6d4aanDzxXJmzAvgOuJjElu6sKsai3CqFRT-MLNEfVp7TAgdIFFvWbaO6BmmJP8vfUmqtzvKspmEsMPbz1kV8NwlmqPHj5HOnUFINR6vHZk6OhlFMiDRixKqmHOhwnsVxYBMSlxbhEd64zF1ceQ6f0dMKEt694tT2ughFx2A2_hDlxj_AZAIZgQwNGu0zQ"
-              />
-              <div className="absolute top-2 left-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-surface/90 backdrop-blur-sm text-on-surface text-label-sm font-label-sm border border-outline-variant/50">
-                  Embroidery
-                </span>
-              </div>
-            </div>
-
-            {/* Right 50% Info Content */}
-            <div className="w-1/2 p-3.5 flex flex-col justify-between bg-surface">
-              <div>
-                <div className="flex items-center gap-1 mb-1">
-                  <span className="px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed text-label-sm font-label-sm font-bold inline-flex items-center gap-1">
-                    Beginner
-                    <span className="inline-flex items-center text-primary text-[11px] font-bold">
-                      <span className="material-symbols-outlined text-[13px]" data-icon="star" style={{ fontVariationSettings: "'FILL' 1" }}>
-                        star
-                      </span>{' '}
-                      2
-                    </span>
-                  </span>
-                </div>
-                <h3 className="text-headline-sm font-headline-sm text-on-surface line-clamp-2 leading-tight">
-                  Wild Flora Hoops &amp; Satin Stitch
-                </h3>
-                <p className="text-body-sm font-body-sm text-on-surface-variant mt-0.5 flex items-center gap-1">
-                  <span className="material-symbols-outlined text-[14px] text-tertiary" data-icon="person">
-                    person
-                  </span>
-                  Mila Rosales
-                </p>
-              </div>
-              <div className="pt-2 border-t border-outline-variant/30 flex items-center justify-between">
-                <span className="text-label-sm font-label-sm text-on-surface-variant flex items-center gap-0.5">
-                  <span className="material-symbols-outlined text-[13px]" data-icon="schedule">
-                    schedule
-                  </span>{' '}
-                  55m
-                </span>
-                <button
-                  type="button"
-                  aria-label="View course"
-                  className="w-7 h-7 rounded-full bg-primary/15 text-primary flex items-center justify-center hover:bg-primary hover:text-on-primary transition-colors cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[16px]" data-icon="arrow_forward">
-                    arrow_forward
-                  </span>
-                </button>
-              </div>
-            </div>
-          </article>
-
+              </article>
+            ))
+          )}
         </section>
 
       </main>
@@ -506,9 +499,9 @@ export function CraftMasterCoursesScreen({
       {isModalOpen && (
         <div
           id="createCourseModal"
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-on-surface/40 backdrop-blur-xs transition-opacity"
+          className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-on-surface/40 backdrop-blur-xs transition-opacity"
         >
-          <div className="w-full max-w-[430px] bg-surface rounded-t-xl sm:rounded-xl border border-outline-variant shadow-2xl p-space-lg flex flex-col gap-space-md max-h-[795px] overflow-y-auto">
+          <div className="w-full max-w-[430px] bg-surface rounded-t-2xl sm:rounded-2xl border border-outline-variant shadow-2xl p-space-lg flex flex-col gap-space-md max-h-[85vh] overflow-y-auto">
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-2 border-b border-outline-variant/40">
               <div className="flex items-center gap-2">
@@ -643,40 +636,102 @@ export function CraftMasterCoursesScreen({
                 ></textarea>
               </div>
 
-              {/* Field 5: Tags */}
-              <div className="flex flex-col gap-1">
-                <label className="text-label-md font-label-md text-on-surface">
-                  Tags <span className="text-primary">*</span>
+              {/* Field 5: Tags (Mandatory Selection) */}
+              <div className="flex flex-col gap-1.5">
+                <label className="text-label-md font-label-md text-on-surface flex items-center justify-between">
+                  <span>
+                    Tags <span className="text-primary">*</span>
+                  </span>
+                  <span className="text-label-sm font-label-sm text-primary font-bold">
+                    Mandatory (Pick at least 1)
+                  </span>
                 </label>
-                <div className="flex flex-wrap gap-1.5 mb-1">
-                  {tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="px-2.5 py-1 bg-surface-container text-on-surface-variant rounded-full text-label-sm font-label-sm flex items-center gap-1 border border-outline-variant/50"
+
+                <div
+                  className={`p-3 rounded-DEFAULT bg-surface-container-lowest border transition-colors flex flex-col gap-2 ${
+                    tagError ? 'border-red-500 ring-1 ring-red-500/30' : 'border-outline-variant'
+                  }`}
+                >
+                  {/* Quick-Pick Tags */}
+                  <div className="flex flex-wrap gap-1.5">
+                    {filterCategories
+                      .filter((c) => c !== 'All')
+                      .map((tag) => {
+                        const isPicked = tags.includes(tag)
+                        return (
+                          <button
+                            key={tag}
+                            type="button"
+                            onClick={() => toggleTag(tag)}
+                            className={`px-3 py-1 rounded-full text-label-sm font-label-sm flex items-center gap-1 transition-all cursor-pointer ${
+                              isPicked
+                                ? 'bg-primary text-on-primary shadow-xs font-bold'
+                                : 'bg-surface text-on-surface-variant border border-outline-variant hover:border-primary'
+                            }`}
+                          >
+                            <span className="material-symbols-outlined text-[13px]">
+                              {isPicked ? 'check' : 'add'}
+                            </span>
+                            {tag}
+                          </button>
+                        )
+                      })}
+                  </div>
+
+                  {/* Custom Tag Input */}
+                  <div className="flex gap-1.5 pt-2 border-t border-outline-variant/30 items-center">
+                    <input
+                      type="text"
+                      value={customTagInput}
+                      onChange={(e) => setCustomTagInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault()
+                          handleAddCustomTag()
+                        }
+                      }}
+                      placeholder="Add custom tag..."
+                      className="flex-1 px-3 py-1.5 text-body-sm font-body-sm rounded-full bg-surface border border-outline-variant/60 focus:outline-none focus:border-primary text-on-surface placeholder:text-on-surface-variant/60"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddCustomTag}
+                      className="px-3.5 py-1.5 rounded-full bg-surface-container text-primary hover:bg-primary hover:text-on-primary text-label-sm font-label-sm font-bold border border-primary/30 transition-all cursor-pointer"
                     >
-                      {tag}
-                      <span
-                        onClick={() => removeTag(tag)}
-                        className="material-symbols-outlined text-[12px] cursor-pointer hover:text-primary"
-                        data-icon="close"
-                      >
-                        close
-                      </span>
-                    </span>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const tag = prompt('Enter a new tag name:')
-                      if (tag && !tags.includes(tag)) {
-                        setTags([...tags, tag])
-                      }
-                    }}
-                    className="px-2.5 py-1 bg-surface-container-lowest text-primary rounded-full text-label-sm font-label-sm border border-dashed border-primary/50 cursor-pointer hover:bg-primary/5"
-                  >
-                    + Add Tag
-                  </button>
+                      + Add
+                    </button>
+                  </div>
+
+                  {/* Selected Tags List */}
+                  {tags.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-1.5 border-t border-outline-variant/30 items-center">
+                      <span className="text-[11px] text-on-surface-variant font-medium">Selected:</span>
+                      {tags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="px-2.5 py-0.5 bg-primary/10 text-primary rounded-full text-label-sm font-label-sm font-semibold flex items-center gap-1"
+                        >
+                          {tag}
+                          <span
+                            onClick={() => removeTag(tag)}
+                            className="material-symbols-outlined text-[12px] cursor-pointer hover:text-red-600"
+                            title={`Remove ${tag}`}
+                          >
+                            close
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
+
+                {/* Validation Error */}
+                {tagError && (
+                  <p className="text-xs text-red-600 font-semibold flex items-center gap-1 mt-0.5">
+                    <span className="material-symbols-outlined text-[15px]">error</span>
+                    {tagError}
+                  </p>
+                )}
               </div>
 
               {/* Field 6: Creator Toggle */}
@@ -696,20 +751,24 @@ export function CraftMasterCoursesScreen({
                 </label>
               </div>
 
-              {/* Submit / Cancel Buttons */}
-              <div className="pt-2 flex gap-2">
+              {/* Sticky Submit / Cancel Buttons */}
+              <div className="sticky bottom-0 -mx-space-lg px-space-lg pt-3 pb-3 bg-surface/95 backdrop-blur-md border-t border-outline-variant/40 flex gap-2 z-20 mt-2 shadow-[0_-4px_14px_rgba(0,0,0,0.06)]">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="flex-1 py-3 rounded-full border border-outline-variant bg-surface text-on-surface font-label-md text-label-md hover:bg-surface-container transition-all cursor-pointer"
+                  className="flex-1 py-3 rounded-full border border-outline-variant bg-surface text-on-surface font-label-md text-label-md hover:bg-surface-container transition-all cursor-pointer font-bold flex items-center justify-center gap-1.5"
                 >
-                  Cancel
+                  <span className="material-symbols-outlined text-[18px]">close</span>
+                  <span>Cancel</span>
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-3 rounded-full bg-primary text-on-primary font-label-md text-label-md font-bold shadow-[0_6px_18px_rgba(190,129,110,0.28)] hover:brightness-105 active:scale-95 transition-all cursor-pointer"
+                  className="flex-1 py-3 rounded-full bg-primary text-on-primary font-label-md text-label-md font-bold shadow-[0_6px_18px_rgba(190,129,110,0.28)] hover:brightness-105 active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-1.5"
                 >
-                  Publish Course
+                  <span>Publish Course</span>
+                  <span className="material-symbols-outlined text-[18px]" data-icon="rocket_launch">
+                    rocket_launch
+                  </span>
                 </button>
               </div>
             </form>

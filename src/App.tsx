@@ -70,6 +70,7 @@ function AppContent() {
         <CraftMasterCourseInsite
           onBack={() => setCurrentScreen('courses')}
           onComplete={() => setCurrentScreen('courses')}
+          onHome={() => setCurrentScreen('home')}
         />
       )
     }
@@ -105,9 +106,11 @@ function AppContent() {
         userStars={profile?.points ?? 15}
         onSignOut={handleSignOut}
         onNavigate={(tab) => {
+          if (tab === 'home') setCurrentScreen('home')
           if (tab === 'courses') setCurrentScreen('courses')
           if (tab === 'my-courses') setCurrentScreen('my-courses')
         }}
+        onCourseClick={() => setCurrentScreen('course-insite')}
       />
     )
   }
@@ -224,6 +227,7 @@ function AppContent() {
         <CraftMasterCourseInsite
           onBack={() => setCurrentScreen('courses')}
           onComplete={() => setCurrentScreen('courses')}
+          onHome={() => setCurrentScreen('home')}
         />
       )}
 
@@ -233,9 +237,11 @@ function AppContent() {
           userStars={15}
           onSignOut={handleSignOut}
           onNavigate={(tab) => {
+            if (tab === 'home') setCurrentScreen('home')
             if (tab === 'courses') setCurrentScreen('courses')
             if (tab === 'my-courses') setCurrentScreen('my-courses')
           }}
+          onCourseClick={() => setCurrentScreen('course-insite')}
         />
       )}
 

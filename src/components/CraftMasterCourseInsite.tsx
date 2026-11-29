@@ -7,6 +7,7 @@ import { useState } from 'react'
 export interface CraftMasterCourseInsiteProps {
   onBack?: () => void
   onComplete?: () => void
+  onHome?: () => void
 }
 
 /**
@@ -25,6 +26,7 @@ export interface CraftMasterCourseInsiteProps {
 export function CraftMasterCourseInsite({
   onBack,
   onComplete,
+  onHome,
 }: CraftMasterCourseInsiteProps) {
   // Bookmark state for saving the lesson
   const [isBookmarked, setIsBookmarked] = useState<boolean>(false)
@@ -75,6 +77,19 @@ export function CraftMasterCourseInsite({
         </div>
 
         <div className="flex items-center gap-space-2xs">
+          {/* Home Logo Button: Clicking transfers to Home screen */}
+          <button
+            type="button"
+            onClick={onHome || onBack}
+            className="w-9 h-9 rounded-full bg-surface-container-low flex items-center justify-center text-primary hover:bg-surface-container active:scale-95 transition-all cursor-pointer"
+            title="Craft Master Home"
+            aria-label="Home"
+          >
+            <span className="material-symbols-outlined text-[20px]" data-icon="palette">
+              palette
+            </span>
+          </button>
+
           {/* Bookmark quick action */}
           <button
             aria-label="Bookmark lesson"

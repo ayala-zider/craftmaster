@@ -27,33 +27,38 @@ export function CraftMasterCreateCourse({
   // Modal visibility state (open by default in this view)
   const [isOpen, setIsOpen] = useState<boolean>(true)
 
-  // Form input states with defaults matching the design prototype
-  const [title, setTitle] = useState<string>('Hand-carved Botanical Stamps')
+  // Form input states (clean inputs without mock data)
+  const [title, setTitle] = useState<string>('')
   const [difficulty, setDifficulty] = useState<'beginner' | 'intermediate' | 'master'>('beginner')
-  const [materialsText, setMaterialsText] = useState<string>(
-    '1. Soft linoleum or rubber carving block\n2. V-gouge and U-gouge linocut carving tools\n3. Tracing paper & botanical sketch templates\n4. Archival craft ink pads and cotton stationery cards'
-  )
+  const [materialsText, setMaterialsText] = useState<string>('')
   const [steps, setSteps] = useState([
     {
       id: 1,
-      title: 'Transferring Botanical Motif to Linoleum',
-      description:
-        'Draw or trace your botanical sprig on greaseproof paper. Flip and burnish with a bone folder to transfer graphite cleanly onto rubber.',
-      attachment: 'step1_transfer.png attached',
-    },
-    {
-      id: 2,
-      title: 'Carving Contours with V-Gouge',
-      description:
-        'Angle the tiny V-tool at 30 degrees. Rotate the rubber block, keeping your non-dominant guiding hand safely behind the blade path.',
-      attachment: 'step2_carving.png attached',
+      title: 'Step 1: Preparation',
+      description: '',
+      attachment: '',
     },
   ])
-  const [tags, setTags] = useState<string[]>(['Ceramics', 'Printmaking', 'Botanicals'])
+  
+  // Mandatory Tags state (starts empty to enforce picking at least one tag)
+  const [tags, setTags] = useState<string[]>([])
+  const [tagError, setTagError] = useState<string>('')
+  const [customTagInput, setCustomTagInput] = useState<string>('')
+
+  // Curated list of popular craft tags available for quick selection
+  const availableTags = [
+    'Origami',
+    'Ceramics',
+    'Macramé',
+    'Paper Craft',
+    'Embroidery',
+    'Pottery & Clay',
+    'Yarn & Weaving',
+    'Botanicals',
+  ]
+
   const [showCreatorBadge, setShowCreatorBadge] = useState<boolean>(true)
-  const [introText, setIntroText] = useState<string>(
-    'Immerse yourself in carving organic leaf, blossom, and sprig patterns. Perfect for personalizing gift tags, fabrics, and handmade cards.'
-  )
+  const [introText, setIntroText] = useState<string>('')
   const [activeTab, setActiveTab] = useState<'home' | 'courses' | 'my-courses'>('courses')
 
   // Close helper
@@ -64,6 +69,27 @@ export function CraftMasterCreateCourse({
     }
   }
 
+  // Toggle tag helper: adds or removes a tag and clears validation error
+  const toggleTag = (tag: string) => {
+    setTagError('')
+    if (tags.includes(tag)) {
+      setTags((prev) => prev.filter((t) => t !== tag))
+    } else {
+      setTags((prev) => [...prev, tag])
+    }
+  }
+
+  // Add custom tag helper
+  const handleAddCustomTag = () => {
+    const trimmed = customTagInput.trim()
+    if (!trimmed) return
+    if (!tags.includes(trimmed)) {
+      setTags((prev) => [...prev, trimmed])
+      setTagError('')
+    }
+    setCustomTagInput('')
+  }
+
   // Add step helper
   const addStep = () => {
     const nextId = steps.length + 1
@@ -72,7 +98,7 @@ export function CraftMasterCreateCourse({
       {
         id: nextId,
         title: `Step ${nextId}`,
-        description: 'Describe this step in detail...',
+        description: '',
         attachment: '',
       },
     ])
@@ -85,12 +111,19 @@ export function CraftMasterCreateCourse({
 
   // Remove tag helper
   const removeTag = (tagToRemove: string) => {
-    setTags(tags.filter((t) => t !== tagToRemove))
+    setTags((prev) => prev.filter((t) => t !== tagToRemove))
   }
 
-  // Form submission handler
+  // Form submission handler: enforces mandatory tag selection before publishing
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
+
+    // Validation: user must pick at least 1 tag
+    if (tags.length === 0) {
+      setTagError('Please pick at least one tag for this course before publishing.')
+      return
+    }
+
     if (onPublish) {
       onPublish({
         title,
@@ -112,14 +145,20 @@ export function CraftMasterCreateCourse({
       {/* Background Top App Bar */}
       <header className="sticky top-0 z-40 bg-surface shadow-sm transition-transform">
         <div className="flex justify-between items-center w-full px-space-md py-space-sm max-w-[430px] mx-auto">
-          <div className="flex items-center gap-space-xs">
+          {/* Logo & Brand title: Clicking transfers to Home screen */}
+          <button
+            type="button"
+            onClick={() => onNavigate?.('home')}
+            className="flex items-center gap-space-xs cursor-pointer hover:opacity-85 transition-opacity"
+            title="Craft Master Home"
+          >
             <span className="material-symbols-outlined text-primary text-[28px]" data-icon="palette">
               palette
             </span>
             <span className="text-headline-sm font-headline-sm font-bold text-primary tracking-tight">
               Craft Master
             </span>
-          </div>
+          </button>
           <div className="flex items-center gap-space-xs">
             <div className="flex items-center gap-1 bg-surface-container px-space-xs py-1 rounded-full border border-outline-variant/40">
               <span
@@ -175,9 +214,9 @@ export function CraftMasterCreateCourse({
       {isOpen && (
         <div
           id="createCourseModal"
-          className="fixed inset-0 z-50 flex items-end justify-center p-0 bg-on-surface/40 backdrop-blur-xs transition-opacity"
+          className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-on-surface/40 backdrop-blur-xs transition-opacity"
         >
-          <div className="w-full max-w-[430px] bg-surface rounded-t-xl border-t border-x border-outline-variant shadow-2xl p-space-lg flex flex-col gap-space-md max-h-[85vh] overflow-y-auto no-scrollbar relative animate-in fade-in slide-in-from-bottom-8 duration-200">
+          <div className="w-full max-w-[430px] bg-surface rounded-t-2xl sm:rounded-2xl border-t border-x sm:border border-outline-variant shadow-2xl p-space-lg flex flex-col gap-space-md max-h-[90vh] overflow-y-auto no-scrollbar relative animate-in fade-in slide-in-from-bottom-8 duration-200">
             {/* Drag Handle Indicator */}
             <div className="w-12 h-1.5 bg-outline-variant/60 rounded-full mx-auto -mt-1 mb-1"></div>
 
@@ -471,46 +510,112 @@ export function CraftMasterCreateCourse({
                 </button>
               </div>
 
-              {/* Field 6: Tags / Category */}
-              <div className="flex flex-col gap-1">
+              {/* Field 6: Tags / Category (Mandatory Selection) */}
+              <div className="flex flex-col gap-1.5">
                 <label className="text-label-md font-label-md text-on-surface flex items-center justify-between">
                   <span>
                     Tags / Category <span className="text-primary">*</span>
                   </span>
-                  <span className="text-label-sm font-label-sm text-primary font-bold">Mandatory</span>
+                  <span className="text-label-sm font-label-sm text-primary font-bold">
+                    Mandatory (Pick at least 1)
+                  </span>
                 </label>
-                <div className="flex flex-wrap gap-1.5 p-2 bg-surface-container-lowest border border-outline-variant rounded-DEFAULT items-center">
-                  {tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="px-2.5 py-1 bg-surface-container text-on-surface rounded-full text-label-sm font-label-sm flex items-center gap-1 border border-outline-variant/60"
-                    >
-                      {tag}
-                      <span
-                        onClick={() => removeTag(tag)}
-                        className="material-symbols-outlined text-[13px] text-on-surface-variant hover:text-error cursor-pointer"
-                        data-icon="close"
-                      >
-                        close
-                      </span>
+
+                <div
+                  className={`p-3 rounded-DEFAULT bg-surface-container-lowest border transition-colors flex flex-col gap-2.5 ${
+                    tagError ? 'border-red-500 ring-1 ring-red-500/30' : 'border-outline-variant'
+                  }`}
+                >
+                  {/* Selected count feedback */}
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">
+                      Pick course tags:
                     </span>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const newTag = prompt('Enter new tag/category:')
-                      if (newTag && !tags.includes(newTag)) {
-                        setTags([...tags, newTag])
-                      }
-                    }}
-                    className="px-2.5 py-1 bg-surface-container-lowest text-primary rounded-full text-label-sm font-label-sm border border-dashed border-primary flex items-center gap-1 hover:bg-primary/10 transition-colors cursor-pointer"
-                  >
-                    <span className="material-symbols-outlined text-[14px]" data-icon="add">
-                      add
-                    </span>{' '}
-                    Add Tag
-                  </button>
+                    {tags.length > 0 && (
+                      <span className="text-[12px] text-primary font-bold">
+                        ✓ {tags.length} selected
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Curated One-Tap Selection Tags */}
+                  <div className="flex flex-wrap gap-1.5">
+                    {availableTags.map((tag) => {
+                      const isPicked = tags.includes(tag)
+                      return (
+                        <button
+                          key={tag}
+                          type="button"
+                          onClick={() => toggleTag(tag)}
+                          className={`px-3 py-1 rounded-full text-label-sm font-label-sm flex items-center gap-1 transition-all cursor-pointer ${
+                            isPicked
+                              ? 'bg-primary text-on-primary shadow-xs font-bold scale-102'
+                              : 'bg-surface text-on-surface-variant border border-outline-variant hover:border-primary'
+                          }`}
+                        >
+                          <span className="material-symbols-outlined text-[13px]">
+                            {isPicked ? 'check' : 'add'}
+                          </span>
+                          {tag}
+                        </button>
+                      )
+                    })}
+                  </div>
+
+                  {/* Custom Tag Input */}
+                  <div className="flex gap-1.5 pt-2 border-t border-outline-variant/30 items-center">
+                    <input
+                      type="text"
+                      value={customTagInput}
+                      onChange={(e) => setCustomTagInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault()
+                          handleAddCustomTag()
+                        }
+                      }}
+                      placeholder="Add a custom tag..."
+                      className="flex-1 px-3 py-1.5 text-body-sm font-body-sm rounded-full bg-surface border border-outline-variant/60 focus:outline-none focus:border-primary text-on-surface placeholder:text-on-surface-variant/60"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddCustomTag}
+                      className="px-3.5 py-1.5 rounded-full bg-surface-container text-primary hover:bg-primary hover:text-on-primary text-label-sm font-label-sm font-bold border border-primary/30 transition-all cursor-pointer"
+                    >
+                      + Add
+                    </button>
+                  </div>
+
+                  {/* Active Selected Tags Display */}
+                  {tags.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-2 border-t border-outline-variant/30 items-center">
+                      <span className="text-[11px] text-on-surface-variant font-medium">Selected:</span>
+                      {tags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="px-2.5 py-0.5 bg-primary/10 text-primary rounded-full text-label-sm font-label-sm font-semibold flex items-center gap-1"
+                        >
+                          {tag}
+                          <span
+                            onClick={() => removeTag(tag)}
+                            className="material-symbols-outlined text-[12px] cursor-pointer hover:text-red-600"
+                            title={`Remove ${tag}`}
+                          >
+                            close
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
+
+                {/* Validation Error Message */}
+                {tagError && (
+                  <p className="text-xs text-red-600 font-semibold flex items-center gap-1 mt-0.5">
+                    <span className="material-symbols-outlined text-[15px]">error</span>
+                    {tagError}
+                  </p>
+                )}
               </div>
 
               {/* Field 7: Course Creator Toggle */}
@@ -569,23 +674,21 @@ export function CraftMasterCreateCourse({
                 />
               </div>
 
-              {/* Action Buttons */}
-              <div className="pt-2 pb-4 flex gap-2.5">
+              {/* Sticky Action Footer: Always visible on screen with Cancel & Publish Course buttons */}
+              <div className="sticky bottom-0 -mx-space-lg px-space-lg pt-3 pb-3 bg-surface/95 backdrop-blur-md border-t border-outline-variant/40 flex gap-2.5 z-20 mt-3 shadow-[0_-4px_14px_rgba(0,0,0,0.06)]">
                 <button
                   type="button"
                   onClick={handleClose}
-                  className="flex-1 py-3 rounded-full border border-outline-variant bg-surface text-on-surface font-label-md text-label-md font-bold hover:bg-surface-container transition-all cursor-pointer flex items-center justify-center gap-1"
+                  className="flex-1 py-3 rounded-full border border-outline-variant bg-surface text-on-surface font-label-md text-label-md font-bold hover:bg-surface-container transition-all cursor-pointer flex items-center justify-center gap-1.5"
                 >
-                  <span className="material-symbols-outlined text-[16px]" data-icon="draft">
-                    draft
-                  </span>
-                  <span>Save as Draft</span>
+                  <span className="material-symbols-outlined text-[18px]">close</span>
+                  <span>Cancel</span>
                 </button>
                 <button
                   type="submit"
                   className="flex-1 py-3 rounded-full bg-primary text-on-primary font-label-md text-label-md font-bold shadow-[0_6px_18px_rgba(190,129,110,0.28)] hover:brightness-105 active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-1.5"
                 >
-                  <span>Publish Workshop</span>
+                  <span>Publish Course</span>
                   <span className="material-symbols-outlined text-[18px]" data-icon="rocket_launch">
                     rocket_launch
                   </span>

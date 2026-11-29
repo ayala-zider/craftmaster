@@ -16,14 +16,14 @@ export const CraftMasterRegister: FC<CraftMasterRegisterProps> = ({ onLoginClick
   // Contact option toggle: 'email' or 'phone'
   const [contactMode, setContactMode] = useState<'email' | 'phone'>('email')
 
-  // Form input states
-  const [firstName, setFirstName] = useState<string>('Noa')
-  const [familyName, setFamilyName] = useState<string>('Crafty')
+  // Form input states (clean inputs without mock data)
+  const [firstName, setFirstName] = useState<string>('')
+  const [familyName, setFamilyName] = useState<string>('')
   const [gender, setGender] = useState<string>('Female')
-  const [email, setEmail] = useState<string>('noa@craftmaster.art')
+  const [email, setEmail] = useState<string>('')
   const [phone, setPhone] = useState<string>('')
-  const [password, setPassword] = useState<string>('123456')
-  const [termsAccepted, setTermsAccepted] = useState<boolean>(true)
+  const [password, setPassword] = useState<string>('')
+  const [termsAccepted, setTermsAccepted] = useState<boolean>(false)
   const [errorMessage, setErrorMessage] = useState<string>('')
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false)
 
