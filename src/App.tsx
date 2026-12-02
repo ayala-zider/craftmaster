@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { AuthProvider } from './context/AuthProvider'
 import { useAuth } from './context/useAuth'
+import { updateUserPoints } from './services/authService'
 import { CraftMasterLogin } from './components/CraftMasterLogin'
 import { CraftMasterRegister } from './components/CraftMasterRegister'
 import { CraftMasterHomeScreen } from './components/CraftMasterHomeScreen'
@@ -11,7 +12,7 @@ import { CraftMasterMyCourses } from './components/CraftMasterMyCourses'
 
 // Inner component to access authentication state from AuthProvider
 function AppContent() {
-  const { user, profile, loading, logOut } = useAuth()
+  const { user, profile, loading, logOut, refreshProfile } = useAuth()
   
   // Check if the user opted to "Remember this device" in a previous session
   const isDeviceRemembered = localStorage.getItem('craftmaster_remember_device') === 'true'
@@ -25,18 +26,52 @@ function AppContent() {
     'home' | 'courses' | 'my-courses' | 'course-insite' | 'create-course' | 'login' | 'register'
   >(() => (isDeviceRemembered ? 'home' : 'login'))
 
+  // Track whether the user just created a new account so Home shows a first-time welcome
+  const [isNewAccount, setIsNewAccount] = useState<boolean>(false)
+
+  // Track stars earned during the active session (also synced to Firestore when available)
+  const [sessionStars, setSessionStars] = useState<number>(0)
+  const displayedStars = Math.max(profile?.points ?? 0, sessionStars)
+
   // Sign out handler: clears remembered device flag, resets session and redirects to login
   const handleSignOut = async () => {
     localStorage.removeItem('craftmaster_remember_device')
+    setIsNewAccount(false)
+    setSessionStars(0)
     setIsSessionActive(false)
     setCurrentScreen('login')
     await logOut()
   }
 
-  // Handle successful login
+  // Handle successful login (returning user)
   const handleLoginSuccess = () => {
+    setIsNewAccount(false)
+    setSessionStars(0)
     setIsSessionActive(true)
     setCurrentScreen('home')
+  }
+
+  // Handle successful registration (first-time welcome greeting)
+  const handleRegisterSuccess = () => {
+    setIsNewAccount(true)
+    setSessionStars(0)
+    setIsSessionActive(true)
+    setCurrentScreen('home')
+  }
+
+  // Increment user stars/level by 1 each time a course is completed
+  const handleCourseComplete = async () => {
+    const nextStars = displayedStars + 1
+    setSessionStars(nextStars)
+    if (user) {
+      try {
+        await updateUserPoints(user.uid, nextStars)
+        await refreshProfile()
+      } catch {
+        // Keep sessionStars in local state if Firestore rules deny writes
+      }
+    }
+    setCurrentScreen('courses')
   }
 
   // 1. Loading State while Firebase verifies active session
@@ -69,7 +104,7 @@ function AppContent() {
       return (
         <CraftMasterCourseInsite
           onBack={() => setCurrentScreen('courses')}
-          onComplete={() => setCurrentScreen('courses')}
+          onComplete={handleCourseComplete}
           onHome={() => setCurrentScreen('home')}
         />
       )
@@ -78,6 +113,7 @@ function AppContent() {
     if (currentScreen === 'courses') {
       return (
         <CraftMasterCoursesScreen
+          userStars={displayedStars}
           onNavigate={(tab) => {
             if (tab === 'home') setCurrentScreen('home')
             if (tab === 'my-courses') setCurrentScreen('my-courses')
@@ -91,6 +127,7 @@ function AppContent() {
     if (currentScreen === 'my-courses') {
       return (
         <CraftMasterMyCourses
+          userStars={displayedStars}
           onNavigate={(tab) => {
             if (tab === 'home') setCurrentScreen('home')
             if (tab === 'courses') setCurrentScreen('courses')
@@ -102,8 +139,9 @@ function AppContent() {
 
     return (
       <CraftMasterHomeScreen
-        userName={profile?.displayName || user.displayName || user.email?.split('@')[0] || 'Noa Crafty'}
-        userStars={profile?.points ?? 15}
+        userName={profile?.displayName || user.displayName || user.email?.split('@')[0] || 'Crafter'}
+        isNewUser={isNewAccount}
+        userStars={displayedStars}
         onSignOut={handleSignOut}
         onNavigate={(tab) => {
           if (tab === 'home') setCurrentScreen('home')
@@ -192,6 +230,7 @@ function AppContent() {
       {/* Render selected screen */}
       {currentScreen === 'my-courses' && (
         <CraftMasterMyCourses
+          userStars={displayedStars}
           onNavigate={(tab) => {
             if (tab === 'home') setCurrentScreen('home')
             if (tab === 'courses') setCurrentScreen('courses')
@@ -202,6 +241,7 @@ function AppContent() {
 
       {currentScreen === 'courses' && (
         <CraftMasterCoursesScreen
+          userStars={displayedStars}
           onNavigate={(tab) => {
             if (tab === 'home') setCurrentScreen('home')
             if (tab === 'my-courses') setCurrentScreen('my-courses')
@@ -226,15 +266,15 @@ function AppContent() {
       {currentScreen === 'course-insite' && (
         <CraftMasterCourseInsite
           onBack={() => setCurrentScreen('courses')}
-          onComplete={() => setCurrentScreen('courses')}
+          onComplete={handleCourseComplete}
           onHome={() => setCurrentScreen('home')}
         />
       )}
 
       {currentScreen === 'home' && (
         <CraftMasterHomeScreen
-          userName="Noa Crafty"
-          userStars={15}
+          userName="Crafter"
+          userStars={displayedStars}
           onSignOut={handleSignOut}
           onNavigate={(tab) => {
             if (tab === 'home') setCurrentScreen('home')
@@ -255,7 +295,7 @@ function AppContent() {
       {currentScreen === 'register' && (
         <CraftMasterRegister
           onLoginClick={() => setCurrentScreen('login')}
-          onRegisterSuccess={handleLoginSuccess}
+          onRegisterSuccess={handleRegisterSuccess}
         />
       )}
     </div>

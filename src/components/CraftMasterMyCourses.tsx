@@ -1,10 +1,14 @@
 import { useState } from 'react'
+import type { Course } from '../types/course'
 
 /**
  * Props for CraftMasterMyCourses component.
- * Allows parent components to receive navigation and course continuation callbacks.
+ * Allows parent components to supply enrolled courses, stars, streak, and navigation callbacks.
  */
 export interface CraftMasterMyCoursesProps {
+  courses?: Course[]
+  userStars?: number
+  streakDays?: number
   onNavigate?: (tab: 'home' | 'courses' | 'my-courses') => void
   onContinueCourse?: (courseId: string) => void
 }
@@ -14,16 +18,17 @@ export interface CraftMasterMyCoursesProps {
  * 
  * Direct, faithful React conversion of `craft_master_my_courses/code.html`.
  * Features:
- *  1. Top app bar with palette logo, "Craft Master" title, and stars action button
+ *  1. Top app bar with palette logo, "Craft Master" title, and user stars badge
  *  2. Header showing "My Courses" with an active pulse indicator and active courses count
- *  3. Daily Craft Streak card with flame icon and accumulated points badge (350 pts)
- *  4. List of in-progress course cards:
- *     - Left 50% course image with module badge ("Module X of Y")
- *     - Right 50% category tag, course title, percentage progress bar, time left, and "Continue" button
+ *  3. Daily Craft Streak card with flame icon and accumulated points badge
+ *  4. List of in-progress course cards (or empty state when none are started)
  *  5. Creative Checkpoint educational tip card
  *  6. Bottom navigation bar with "My Courses" highlighted as the active tab
  */
 export function CraftMasterMyCourses({
+  courses = [],
+  userStars = 0,
+  streakDays = 0,
   onNavigate,
   onContinueCourse,
 }: CraftMasterMyCoursesProps) {
@@ -42,60 +47,8 @@ export function CraftMasterMyCourses({
     'Watercolor',
   ]
 
-  // Enrolled in-progress courses data
-  const myCourses = [
-    {
-      id: 'ceramics',
-      title: 'Hand-Built Textured Ceramics',
-      category: 'Pottery & Clay',
-      tags: ['Pottery & Clay', 'Ceramics', 'Clay'],
-      module: 'Module 4 of 6',
-      progress: 65,
-      timeLeft: '18m left in session',
-      image:
-        'https://lh3.googleusercontent.com/aida-public/AB6AXuAizJHbDQWLhzw8P_amoacMPJVjVHun_m2CyuHxQiUvZY46dlIHK_UZ5Mdf7lJJxTkf9EdNSq9V8unVSWrnI_4UXQBmL1rdLWvJi50NnEH_1ArpeX62ZRw5N6O2Z-IMDzKmPIFG4WsF-RRVO4oKfYpK8EzlzPXQ5o7BCv6v6rpHhJwh7lgNmZl9NX1XDDqLI1CiAoeppVt-vZdzzoHG3_scridG_jSu_yBnb0kLzDo-_Fbva3TLSKNGfg',
-      alt: 'Hands shaping an organic terracotta ceramic bowl on an artisan wheel',
-    },
-    {
-      id: 'origami',
-      title: 'Modular Paper Stars & Cranes',
-      category: 'Origami',
-      tags: ['Origami', 'Paper Craft'],
-      module: 'Module 3 of 5',
-      progress: 50,
-      timeLeft: '25m left in session',
-      image:
-        'https://lh3.googleusercontent.com/aida-public/AB6AXuC_dAUOyxDxiAbUK4Js3SbLbVR773661genj2GPqCeepAyUZhEFCoT9hZyAAkd2O4PILhLI4I1TYVYat7il042jNcCLeU21I9ygtL5qg9l3gaNOQzqMaAjAIVkSOuRfm9F6t_vOF1SbwSYGnj_0RNWxNuz8Hpj6bDbczon66hNmpi76p75_xWZPNDrOzvOEP7Aa40UOvmJ0i8P5ybp9UqrYXDj0MR0QnJS_ehyA05FeETa5HrLEAZSWVg',
-      alt: 'Japanese origami paper folding art with cranes and lucky stars',
-    },
-    {
-      id: 'knitwear',
-      title: 'Chunky Knitwear & Cozy Loops',
-      category: 'Fiber Arts',
-      tags: ['Fiber Arts', 'Yarn & Weaving', 'Textiles'],
-      module: 'Module 2 of 5',
-      progress: 40,
-      timeLeft: '35m left in session',
-      image:
-        'https://lh3.googleusercontent.com/aida-public/AB6AXuDArmL7OSrInpZOFfmbcPdQPKZmSXe8-cCVIm6KGv29tsbWlYUd1aYKrMwvW4Z8zVOoukd52e--vgXXmGGqjIJqPttZwLvR42E56Qu_DqpZshh2Etg0zlk4_5rJQ5E2_iNRVhLYPn2J9-F674Xrje8gUD6xkvo7pvz3IKG6OC8SJehgfAw23OX57dy0gwfiyC0Go2KUwfKfJRlRuinfa6iRVZTEiM9AMy9JQDiASSBOlUtNbyhb9QZN7w',
-      alt: 'Chunky pastel merino wool yarn, wooden knitting needles, and knit sweater',
-    },
-    {
-      id: 'watercolor',
-      title: 'Botanical Flora & Leaf Blends',
-      category: 'Watercolor',
-      tags: ['Watercolor', 'Botanicals', 'Painting'],
-      module: 'Module 5 of 6',
-      progress: 85,
-      timeLeft: '10m left in session',
-      image:
-        'https://lh3.googleusercontent.com/aida-public/AB6AXuCEsgD2-dqQXlH5dZqU-I2VWo7OtfnevsYE2jHvsJZZDM4YXRZ-rJis-6ia5eWpD9jxyl6wVsp2Jk0c-E-KsyyjMVSdeFvxAwDOI4h4Cg1YMC577UMgcZVoz4uSkmgpafh_nS7CvneDBHTWXIHSWrEcwQfvXzMSNhVPCuZ_exqF7FGkYB37bZa9EvS6mjYCl6tH_-YZm8GkNOP2e2cXm5IAxpzfFw9SyXN0u1qvXXNEbBG4h9AYrqcvTQ',
-      alt: 'Botanical watercolor illustration setup with textured paper, green leaves, and sable brushes',
-    },
-  ]
-
-  // Filter in-progress courses by active tag
-  const filteredCourses = myCourses.filter((course) => {
+  // Filter dynamic in-progress courses by active tag
+  const filteredCourses = courses.filter((course) => {
     if (selectedFilter === 'All') return true
     const target = selectedFilter.toLowerCase()
     return (
@@ -145,20 +98,22 @@ export function CraftMasterMyCourses({
             </span>
           </button>
 
-          <button
-            type="button"
-            aria-label="Stars activity"
-            className="p-space-xs rounded-full hover:bg-surface-container text-primary transition-transform active:scale-95 flex items-center justify-center cursor-pointer"
+          {/* Star reward badge showing how many stars the user has */}
+          <div
+            aria-label={`${userStars} stars earned`}
+            title={`${userStars} stars earned`}
+            className="flex items-center gap-1 bg-surface-container px-space-sm py-1 rounded-full border border-outline-variant/40 text-primary"
           >
             <span
-              className="material-symbols-outlined"
+              className="material-symbols-outlined text-[18px]"
               data-icon="stars"
               data-weight="fill"
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
               stars
             </span>
-          </button>
+            <span className="text-label-md font-label-md font-bold">{userStars}</span>
+          </div>
         </div>
       </header>
 
@@ -193,7 +148,9 @@ export function CraftMasterMyCourses({
             </div>
             <div>
               <p className="text-label-md font-label-md text-secondary">Daily Craft Streak</p>
-              <p className="text-body-sm font-body-sm text-on-surface-variant">5 days active crafting</p>
+              <p className="text-body-sm font-body-sm text-on-surface-variant">
+                {streakDays} {streakDays === 1 ? 'day' : 'days'} active crafting
+              </p>
             </div>
           </div>
           <div className="flex items-center gap-space-2xs bg-surface-container px-space-sm py-space-2xs rounded-full border border-outline-variant/30">
@@ -205,7 +162,7 @@ export function CraftMasterMyCourses({
             >
               star
             </span>
-            <span className="text-label-md font-label-md text-primary font-bold">350 pts</span>
+            <span className="text-label-md font-label-md text-primary font-bold">{userStars} pts</span>
           </div>
         </section>
 
@@ -232,7 +189,23 @@ export function CraftMasterMyCourses({
 
         {/* Courses Cards List */}
         <section className="flex flex-col gap-space-md">
-          {filteredCourses.length === 0 ? (
+          {courses.length === 0 ? (
+            /* Empty state when the user has not started any courses yet */
+            <div className="p-8 text-center bg-surface-container-low rounded-2xl border border-outline-variant/40 flex flex-col items-center gap-2">
+              <span className="material-symbols-outlined text-4xl text-primary">bookmark_border</span>
+              <h3 className="text-label-lg font-bold text-on-surface">No courses started yet</h3>
+              <p className="text-body-sm text-on-surface-variant max-w-[280px]">
+                Browse the Courses catalog and start a workshop to see your progress here.
+              </p>
+              <button
+                type="button"
+                onClick={() => handleTabClick('courses')}
+                className="mt-2 px-4 py-1.5 rounded-full bg-primary text-on-primary text-label-md font-semibold cursor-pointer active:scale-95 transition-transform"
+              >
+                Explore Courses
+              </button>
+            </div>
+          ) : filteredCourses.length === 0 ? (
             <div className="p-8 text-center bg-surface-container-low rounded-2xl border border-outline-variant/40 flex flex-col items-center gap-2">
               <span className="material-symbols-outlined text-4xl text-primary">bookmark_border</span>
               <h3 className="text-label-lg font-bold text-on-surface">No courses found</h3>
@@ -248,79 +221,85 @@ export function CraftMasterMyCourses({
               </button>
             </div>
           ) : (
-            filteredCourses.map((course) => (
-              <article
-                key={course.id}
-                className="bg-surface-container-lowest border border-outline-variant/40 rounded-lg overflow-hidden shadow-[0_4px_14px_-2px_rgba(110,80,60,0.08)] transition-all hover:shadow-[0_8px_24px_-4px_rgba(190,129,110,0.22)]"
-              >
-                <div className="grid grid-cols-2 h-56 sm:h-60">
-                  {/* Left Image Square */}
-                  <div className="relative h-full w-full overflow-hidden p-space-xs">
-                    <img
-                      className="w-full h-full object-cover rounded-DEFAULT"
-                      alt={course.alt}
-                      src={course.image}
-                    />
-                    <span className="absolute top-3 left-3 bg-secondary-container/90 backdrop-blur-sm text-secondary px-space-xs py-0.5 rounded-full text-label-sm font-label-sm shadow-sm font-semibold">
-                      {course.module}
-                    </span>
-                  </div>
-
-                  {/* Right Content */}
-                  <div className="p-space-sm flex flex-col justify-between h-full bg-surface-container-low/50">
-                    <div className="flex flex-col gap-space-xs">
-                      <div>
-                        <span className="text-label-sm font-label-sm text-secondary uppercase tracking-wider font-semibold">
-                          {course.category}
-                        </span>
-                        <h2 className="text-headline-sm font-headline-sm text-on-surface line-clamp-2 leading-snug">
-                          {course.title}
-                        </h2>
-                      </div>
-
-                      {/* Progress bar */}
-                      <div className="flex flex-col gap-1">
-                        <div className="flex justify-between items-center text-label-sm font-label-sm">
-                          <span className="text-on-surface-variant font-label-sm">
-                            {course.progress}% Completed
-                          </span>
-                          <span className="text-primary font-bold font-label-sm">
-                            {course.progress}%
-                          </span>
-                        </div>
-                        <div className="w-full h-2 bg-surface-variant rounded-full overflow-hidden">
-                          <div
-                            className="h-full bg-primary rounded-full transition-all duration-500"
-                            style={{ width: `${course.progress}%` }}
-                          ></div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-space-2xs text-on-surface-variant text-body-sm font-body-sm">
-                        <span className="material-symbols-outlined text-base" data-icon="schedule">
-                          schedule
-                        </span>
-                        <span>{course.timeLeft}</span>
-                      </div>
+            filteredCourses.map((course) => {
+              const progress = course.progress ?? 0
+              const courseImage =
+                course.image ||
+                'https://images.unsplash.com/photo-1452860606245-08befc0ff44b?auto=format&fit=crop&w=600&q=80'
+              return (
+                <article
+                  key={course.id}
+                  className="bg-surface-container-lowest border border-outline-variant/40 rounded-lg overflow-hidden shadow-[0_4px_14px_-2px_rgba(110,80,60,0.08)] transition-all hover:shadow-[0_8px_24px_-4px_rgba(190,129,110,0.22)]"
+                >
+                  <div className="grid grid-cols-2 h-56 sm:h-60">
+                    {/* Left Image Square */}
+                    <div className="relative h-full w-full overflow-hidden p-space-xs">
+                      <img
+                        className="w-full h-full object-cover rounded-DEFAULT"
+                        alt={course.alt || course.title}
+                        src={courseImage}
+                      />
+                      <span className="absolute top-3 left-3 bg-secondary-container/90 backdrop-blur-sm text-secondary px-space-xs py-0.5 rounded-full text-label-sm font-label-sm shadow-sm font-semibold">
+                        {course.module || course.level}
+                      </span>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => handleContinue(course.id)}
-                      className="w-full mt-space-xs bg-primary text-on-primary py-space-xs px-space-sm rounded-full font-label-md text-label-md flex items-center justify-center gap-space-2xs shadow-[0_4px_12px_rgba(131,78,62,0.25)] hover:bg-primary-container active:scale-95 transition-all cursor-pointer"
-                    >
-                      <span>Continue</span>
-                      <span
-                        className="material-symbols-outlined text-sm font-bold"
-                        data-icon="arrow_forward"
+                    {/* Right Content */}
+                    <div className="p-space-sm flex flex-col justify-between h-full bg-surface-container-low/50">
+                      <div className="flex flex-col gap-space-xs">
+                        <div>
+                          <span className="text-label-sm font-label-sm text-secondary uppercase tracking-wider font-semibold">
+                            {course.category}
+                          </span>
+                          <h2 className="text-headline-sm font-headline-sm text-on-surface line-clamp-2 leading-snug">
+                            {course.title}
+                          </h2>
+                        </div>
+
+                        {/* Progress bar */}
+                        <div className="flex flex-col gap-1">
+                          <div className="flex justify-between items-center text-label-sm font-label-sm">
+                            <span className="text-on-surface-variant font-label-sm">
+                              {progress}% Completed
+                            </span>
+                            <span className="text-primary font-bold font-label-sm">
+                              {progress}%
+                            </span>
+                          </div>
+                          <div className="w-full h-2 bg-surface-variant rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-primary rounded-full transition-all duration-500"
+                              style={{ width: `${progress}%` }}
+                            ></div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-space-2xs text-on-surface-variant text-body-sm font-body-sm">
+                          <span className="material-symbols-outlined text-base" data-icon="schedule">
+                            schedule
+                          </span>
+                          <span>{course.duration}</span>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleContinue(course.id)}
+                        className="w-full mt-space-xs bg-primary text-on-primary py-space-xs px-space-sm rounded-full font-label-md text-label-md flex items-center justify-center gap-space-2xs shadow-[0_4px_12px_rgba(131,78,62,0.25)] hover:bg-primary-container active:scale-95 transition-all cursor-pointer"
                       >
-                        arrow_forward
-                      </span>
-                    </button>
+                        <span>Continue</span>
+                        <span
+                          className="material-symbols-outlined text-sm font-bold"
+                          data-icon="arrow_forward"
+                        >
+                          arrow_forward
+                        </span>
+                      </button>
+                    </div>
                   </div>
-                </div>
-              </article>
-            ))
+                </article>
+              )
+            })
           )}
         </section>
 

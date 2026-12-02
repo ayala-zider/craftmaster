@@ -51,9 +51,13 @@ export async function registerUser(
     createdAt: serverTimestamp(),
   }
 
-  // 4. Save to Firestore collection 'users' using the user's UID as the document ID
-  const userDocRef = doc(db, 'users', user.uid)
-  await setDoc(userDocRef, userProfile)
+  // 4. Save to Firestore; fall back gracefully if Firestore rules block writes
+  try {
+    const userDocRef = doc(db, 'users', user.uid)
+    await setDoc(userDocRef, userProfile)
+  } catch (firestoreError) {
+    console.warn('Could not save user profile to Firestore (using session fallback):', firestoreError)
+  }
 
   return userProfile
 }
@@ -74,19 +78,31 @@ export async function loginWithGoogle(): Promise<UserProfile> {
   const userCredential = await signInWithPopup(auth, provider)
   const user = userCredential.user
 
-  let profile = await getUserProfile(user.uid)
-  if (!profile) {
-    profile = {
-      uid: user.uid,
-      email: user.email || '',
-      displayName: user.displayName || 'Craft Maker',
-      points: 0,
+  // Build fallback profile from Firebase Auth user data in case Firestore is blocked
+  const fallbackProfile: UserProfile = {
+    uid: user.uid,
+    email: user.email || '',
+    displayName: user.displayName || 'Craft Maker',
+    points: 0,
+  }
+
+  try {
+    const existingProfile = await getUserProfile(user.uid)
+    if (existingProfile) {
+      return existingProfile
+    }
+
+    const newProfile: UserProfile = {
+      ...fallbackProfile,
       createdAt: serverTimestamp(),
     }
     const userDocRef = doc(db, 'users', user.uid)
-    await setDoc(userDocRef, profile)
+    await setDoc(userDocRef, newProfile)
+    return newProfile
+  } catch (firestoreError) {
+    console.warn('Could not sync Google profile with Firestore (using session fallback):', firestoreError)
+    return fallbackProfile
   }
-  return profile
 }
 
 /**
@@ -100,11 +116,15 @@ export async function logoutUser(): Promise<void> {
  * Fetch the user profile data from the Firestore 'users' collection
  */
 export async function getUserProfile(uid: string): Promise<UserProfile | null> {
-  const userDocRef = doc(db, 'users', uid)
-  const docSnapshot = await getDoc(userDocRef)
+  try {
+    const userDocRef = doc(db, 'users', uid)
+    const docSnapshot = await getDoc(userDocRef)
 
-  if (docSnapshot.exists()) {
-    return docSnapshot.data() as UserProfile
+    if (docSnapshot.exists()) {
+      return docSnapshot.data() as UserProfile
+    }
+  } catch (firestoreError) {
+    console.warn('Could not read user profile from Firestore:', firestoreError)
   }
 
   return null

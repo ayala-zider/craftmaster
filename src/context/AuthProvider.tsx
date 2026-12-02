@@ -49,16 +49,26 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
   // User actions
   const signUp = async (email: string, password: string, displayName: string) => {
     const newProfile = await registerUser(email, password, displayName)
+    // Sync React user state immediately so protected routes render right after signup
+    if (auth.currentUser) {
+      setUser(auth.currentUser)
+    }
     setProfile(newProfile)
   }
 
   const signIn = async (email: string, password: string) => {
     const loggedInUser = await loginUser(email, password)
+    // Sync React user state immediately before navigation callbacks run
+    setUser(loggedInUser)
     await fetchProfile(loggedInUser.uid)
   }
 
   const signInWithGoogle = async () => {
     const googleProfile = await loginWithGoogle()
+    // Sync React user state immediately before navigation callbacks run
+    if (auth.currentUser) {
+      setUser(auth.currentUser)
+    }
     setProfile(googleProfile)
   }
 

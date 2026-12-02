@@ -7,6 +7,7 @@ import type { Course } from '../types/course'
  */
 export interface CraftMasterCoursesScreenProps {
   courses?: Course[]
+  userStars?: number
   onNavigate?: (tab: 'home' | 'courses' | 'my-courses') => void
   onCourseClick?: (courseId: string) => void
   onCreateCourseClick?: () => void
@@ -18,7 +19,7 @@ export interface CraftMasterCoursesScreenProps {
  * 
  * Direct, faithful React conversion of `craft_master_courses_screen/code.html`.
  * Features:
- *  1. Top app bar with palette icon, title, stars badge (142), and notification bell
+ *  1. Top app bar with palette icon, title, and dynamic user stars badge
  *  2. Search bar with plus (+) action button to open Create Course screen
  *  3. Quick category filter pills (All, Origami, Ceramics, Macramé, Paper Craft, Embroidery)
  *  4. "Become a Master Host" creator banner
@@ -28,6 +29,7 @@ export interface CraftMasterCoursesScreenProps {
  */
 export function CraftMasterCoursesScreen({
   courses = [],
+  userStars = 0,
   onNavigate,
   onCourseClick,
   onCreateCourseClick,
@@ -85,9 +87,6 @@ export function CraftMasterCoursesScreen({
     return matchesTag && matchesSearch
   })
 
-    return matchesTag && matchesSearch
-  })
-
   // Handle bottom navigation tab switch
   const handleTabClick = (tab: 'home' | 'courses' | 'my-courses') => {
     setActiveTab(tab)
@@ -120,41 +119,6 @@ export function CraftMasterCoursesScreen({
   // Handle course creation form submission with mandatory tag check
   const handlePublishCourse = (e: React.FormEvent) => {
     e.preventDefault()
-
-    // Enforce mandatory tag selection
-    if (tags.length === 0) {
-      setTagError('Please pick at least one tag for the workshop.')
-      return
-    }
-
-    // Build new dynamic course object
-    const createdCourse: Course = {
-      id: `course-${Date.now()}`,
-      title: newTitle.trim() || 'Untitled Craft Workshop',
-      author: 'You',
-      category: tags[0] || 'Craft',
-      tags: [...tags],
-      level:
-        newDifficulty === 'master'
-          ? 'Master'
-          : newDifficulty === 'intermediate'
-          ? 'Intermediate'
-          : 'Beginner',
-      duration: '45m',
-      image:
-        'https://images.unsplash.com/photo-1452860606245-08befc0ff44b?auto=format&fit=crop&w=600&q=80',
-      alt: newTitle.trim() || 'Handmade craft project',
-      description: newPitch.trim(),
-      progress: 0,
-      stars: 3,
-      createdAt: Date.now(),
-    }
-
-    // Notify parent to add the course dynamically
-    if (onAddCourse) {
-      onAddCourse(createdCourse)
-    }
-
 
     // Enforce mandatory tag selection
     if (tags.length === 0) {
@@ -228,8 +192,12 @@ export function CraftMasterCoursesScreen({
           </button>
 
           <div className="flex items-center gap-space-xs">
-            {/* Star reward badge tracker */}
-            <div className="flex items-center gap-1 bg-surface-container px-space-xs py-1 rounded-full border border-outline-variant/40">
+            {/* Star reward badge showing the user's earned stars (0 until finishing a course) */}
+            <div
+              aria-label={`${userStars} stars earned`}
+              title={`${userStars} stars earned`}
+              className="flex items-center gap-1 bg-surface-container px-space-sm py-1 rounded-full border border-outline-variant/40"
+            >
               <span
                 className="material-symbols-outlined text-primary text-[18px]"
                 data-icon="stars"
@@ -237,19 +205,8 @@ export function CraftMasterCoursesScreen({
               >
                 stars
               </span>
-              <span className="text-label-md font-label-md text-primary font-bold">142</span>
+              <span className="text-label-md font-label-md text-primary font-bold">{userStars}</span>
             </div>
-
-            {/* Notification button */}
-            <button
-              type="button"
-              aria-label="Notifications"
-              className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-surface-container transition-all active:scale-95 text-on-surface-variant cursor-pointer"
-            >
-              <span className="material-symbols-outlined" data-icon="notifications">
-                notifications
-              </span>
-            </button>
           </div>
         </div>
       </header>

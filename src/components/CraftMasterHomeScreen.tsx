@@ -7,6 +7,7 @@ import type { Course } from '../types/course'
  */
 export interface CraftMasterHomeScreenProps {
   userName?: string
+  isNewUser?: boolean
   userStars?: number
   streakDays?: number
   quote?: string
@@ -32,6 +33,7 @@ export interface CraftMasterHomeScreenProps {
  */
 export function CraftMasterHomeScreen({
   userName = 'Crafter',
+  isNewUser = false,
   userStars = 0,
   streakDays = 0,
   quote = 'Every great craft begins with a single step. Keep creating!',
@@ -127,6 +129,15 @@ export function CraftMasterHomeScreen({
     )
   })
 
+  // Level starts at Level 1 for a new account (0 stars) and goes up by 1 each time a course is finished
+  const currentLevel = userStars + 1
+  const levelTitles = ['New Crafter', 'Paper Folder', 'Thread Weaver', 'Clay Sculptor', 'Master Crafter']
+  const currentLevelTitle = levelTitles[Math.min(userStars, levelTitles.length - 1)]
+
+  // Progress bar tracks the most recent started project (0% when no project is started)
+  const mostRecentCourse = recentCourses[0]
+  const recentProgress = mostRecentCourse ? Math.min(100, Math.max(0, mostRecentCourse.progress ?? 0)) : 0
+
   // Course click handler: navigates to course insight view
   const handleCourseSelect = (courseId: string) => {
     if (onCourseClick) {
@@ -188,8 +199,9 @@ export function CraftMasterHomeScreen({
               Day {streakDays} Streak
             </span>
           </div>
+          {/* First-time account creation shows "Welcome <username>", returning visits show "Welcome back" */}
           <h1 className="text-headline-lg font-headline-lg text-primary tracking-tight">
-            Welcome back, {userName}!
+            {isNewUser ? `Welcome ${userName}!` : `Welcome back, ${userName}!`}
           </h1>
           <p className="text-body-md font-body-md text-on-surface-variant flex items-start gap-1.5 mt-0.5">
             <span
@@ -218,32 +230,35 @@ export function CraftMasterHomeScreen({
               </div>
               <div>
                 <div className="text-headline-sm font-headline-sm text-primary leading-tight">
-                  {userStars} Stars Earned
+                  {userStars} {userStars === 1 ? 'Star' : 'Stars'} Earned
                 </div>
                 <div className="text-label-sm font-label-sm text-on-surface-variant">
-                  Level 3: Clay Sculptor
+                  Level {currentLevel}: {currentLevelTitle}
                 </div>
               </div>
             </div>
             <div className="text-right">
-              <span className="text-label-lg font-label-lg text-primary">
-                5 to next star
+              <span className="text-label-lg font-label-lg text-primary" dir="ltr">
+                Level {currentLevel}
               </span>
             </div>
           </div>
 
-          {/* Custom Star Progress Track */}
+          {/* Custom Star & Most Recent Project Progress Track */}
           <div className="w-full bg-surface-container-high h-3 rounded-full overflow-hidden p-0.5 mt-2 flex items-center">
-            <div className="bg-primary h-full rounded-full w-3/4 transition-all duration-500 shadow-inner"></div>
+            <div
+              className="bg-primary h-full rounded-full transition-all duration-500 shadow-inner"
+              style={{ width: `${recentProgress}%` }}
+            ></div>
           </div>
           <div className="mt-space-xs flex justify-between items-center text-label-sm font-label-sm text-secondary">
             <span className="flex items-center gap-1">
               <span className="material-symbols-outlined text-xs" data-icon="verified">
                 verified
               </span>
-              Milestone: Botanical Mug
+              {mostRecentCourse ? `Recent Project: ${mostRecentCourse.title}` : 'No project started yet'}
             </span>
-            <span className="font-bold text-primary">75%</span>
+            <span className="font-bold text-primary">{recentProgress}%</span>
           </div>
         </section>
 
@@ -267,103 +282,127 @@ export function CraftMasterHomeScreen({
               </span>
             </a>
 
-            {/* Carousel navigation arrow controls */}
-            <div className="flex items-center gap-1.5">
+            {/* Show carousel navigation controls only when there are started courses */}
+            {recentCourses.length > 0 && (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={scrollPrev}
+                  aria-label="Previous course"
+                  className="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center text-primary hover:bg-surface-container-high transition-all active:scale-90 cursor-pointer shadow-xs border border-outline-variant/30"
+                  title="Previous"
+                >
+                  <span className="material-symbols-outlined text-[18px]">chevron_left</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={scrollNext}
+                  aria-label="Next course"
+                  className="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center text-primary hover:bg-surface-container-high transition-all active:scale-90 cursor-pointer shadow-xs border border-outline-variant/30"
+                  title="Next"
+                >
+                  <span className="material-symbols-outlined text-[18px]">chevron_right</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {recentCourses.length === 0 ? (
+            /* Empty state when no courses have been started yet */
+            <div className="p-6 text-center bg-surface-container-low rounded-2xl border border-outline-variant/40 flex flex-col items-center gap-2">
+              <span className="material-symbols-outlined text-3xl text-primary">
+                auto_stories
+              </span>
+              <p className="text-body-sm font-semibold text-on-surface">
+                You haven&apos;t started any courses yet...
+              </p>
+              {/* Move directly to the Courses catalog so the user can pick a course */}
               <button
                 type="button"
-                onClick={scrollPrev}
-                aria-label="Previous course"
-                className="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center text-primary hover:bg-surface-container-high transition-all active:scale-90 cursor-pointer shadow-xs border border-outline-variant/30"
-                title="Previous"
+                onClick={() => handleTabClick('courses')}
+                className="mt-1 px-4 py-1.5 rounded-full bg-primary text-on-primary text-xs font-semibold cursor-pointer active:scale-95 transition-transform shadow-sm"
               >
-                <span className="material-symbols-outlined text-[18px]">chevron_left</span>
-              </button>
-              <button
-                type="button"
-                onClick={scrollNext}
-                aria-label="Next course"
-                className="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center text-primary hover:bg-surface-container-high transition-all active:scale-90 cursor-pointer shadow-xs border border-outline-variant/30"
-                title="Next"
-              >
-                <span className="material-symbols-outlined text-[18px]">chevron_right</span>
+                Explore Courses
               </button>
             </div>
-          </div>
-
-          {/* Horizontal Scrollable Carousel Container */}
-          <div
-            ref={carouselRef}
-            onScroll={handleCarouselScroll}
-            className="flex gap-space-md overflow-x-auto pb-space-xs no-scrollbar -mx-space-md px-space-md snap-x snap-mandatory scroll-smooth"
-          >
-            {recentCourses.map((course) => (
-              <article
-                key={course.id}
-                onClick={() => handleCourseSelect(course.id)}
-                className="snap-start shrink-0 w-[280px] h-[170px] bg-surface-container-low rounded-2xl border border-outline-variant/40 flex overflow-hidden soft-tactile-shadow cursor-pointer hover:border-primary/50 hover:shadow-md transition-all active:scale-[0.98] group"
-                title={`Open ${course.title}`}
+          ) : (
+            <>
+              {/* Horizontal Scrollable Carousel Container */}
+              <div
+                ref={carouselRef}
+                onScroll={handleCarouselScroll}
+                className="flex gap-space-md overflow-x-auto pb-space-xs no-scrollbar -mx-space-md px-space-md snap-x snap-mandatory scroll-smooth"
               >
-                {/* Left 50% Image Mask */}
-                <div className="w-1/2 h-full relative overflow-hidden bg-surface-container">
-                  <img
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    alt={course.alt}
-                    src={course.image}
+                {recentCourses.map((course) => (
+                  <article
+                    key={course.id}
+                    onClick={() => handleCourseSelect(course.id)}
+                    className="snap-start shrink-0 w-[280px] h-[170px] bg-surface-container-low rounded-2xl border border-outline-variant/40 flex overflow-hidden soft-tactile-shadow cursor-pointer hover:border-primary/50 hover:shadow-md transition-all active:scale-[0.98] group"
+                    title={`Open ${course.title}`}
+                  >
+                    {/* Left 50% Image Mask */}
+                    <div className="w-1/2 h-full relative overflow-hidden bg-surface-container">
+                      <img
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        alt={course.alt}
+                        src={course.image}
+                      />
+                      <div className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-label-sm font-label-sm shadow-sm font-semibold">
+                        {course.level}
+                      </div>
+                    </div>
+
+                    {/* Right 50% Content */}
+                    <div className="w-1/2 p-space-sm flex flex-col justify-between bg-surface-container-lowest">
+                      <div>
+                        <span className="text-label-sm font-label-sm text-secondary uppercase font-semibold">
+                          {course.category}
+                        </span>
+                        <h2 className="text-body-md font-body-md font-bold text-on-surface leading-tight mt-0.5 line-clamp-2 group-hover:text-primary transition-colors">
+                          {course.title}
+                        </h2>
+                        <div className="flex items-center gap-1 text-label-sm font-label-sm text-on-surface-variant mt-1">
+                          <span className="material-symbols-outlined text-xs" data-icon="schedule">
+                            schedule
+                          </span>
+                          <span>{course.duration}</span>
+                        </div>
+                      </div>
+                      <div>
+                        <div className="flex justify-between text-label-sm font-label-sm text-on-surface-variant mb-1">
+                          <span>Progress</span>
+                          <span className="text-primary font-bold">{course.progress}%</span>
+                        </div>
+                        <div className="w-full bg-surface-container h-1.5 rounded-full overflow-hidden">
+                          <div
+                            className="bg-primary h-full rounded-full transition-all duration-500"
+                            style={{ width: `${course.progress}%` }}
+                          ></div>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+
+              {/* Carousel dots pagination */}
+              <div className="flex justify-center items-center gap-1.5 mt-1">
+                {recentCourses.map((_, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => scrollToSlide(idx)}
+                    aria-label={`Go to slide ${idx + 1}`}
+                    className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                      activeSlideIndex === idx
+                        ? 'w-6 bg-primary'
+                        : 'w-2 bg-surface-container-high hover:bg-outline-variant'
+                    }`}
                   />
-                  <div className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-label-sm font-label-sm shadow-sm font-semibold">
-                    {course.level}
-                  </div>
-                </div>
-
-                {/* Right 50% Content */}
-                <div className="w-1/2 p-space-sm flex flex-col justify-between bg-surface-container-lowest">
-                  <div>
-                    <span className="text-label-sm font-label-sm text-secondary uppercase font-semibold">
-                      {course.category}
-                    </span>
-                    <h2 className="text-body-md font-body-md font-bold text-on-surface leading-tight mt-0.5 line-clamp-2 group-hover:text-primary transition-colors">
-                      {course.title}
-                    </h2>
-                    <div className="flex items-center gap-1 text-label-sm font-label-sm text-on-surface-variant mt-1">
-                      <span className="material-symbols-outlined text-xs" data-icon="schedule">
-                        schedule
-                      </span>
-                      <span>{course.durationLeft}</span>
-                    </div>
-                  </div>
-                  <div>
-                    <div className="flex justify-between text-label-sm font-label-sm text-on-surface-variant mb-1">
-                      <span>Progress</span>
-                      <span className="text-primary font-bold">{course.progress}%</span>
-                    </div>
-                    <div className="w-full bg-surface-container h-1.5 rounded-full overflow-hidden">
-                      <div
-                        className="bg-primary h-full rounded-full transition-all duration-500"
-                        style={{ width: `${course.progress}%` }}
-                      ></div>
-                    </div>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-
-          {/* Carousel dots pagination */}
-          <div className="flex justify-center items-center gap-1.5 mt-1">
-            {recentCourses.map((_, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => scrollToSlide(idx)}
-                aria-label={`Go to slide ${idx + 1}`}
-                className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                  activeSlideIndex === idx
-                    ? 'w-6 bg-primary'
-                    : 'w-2 bg-surface-container-high hover:bg-outline-variant'
-                }`}
-              />
-            ))}
-          </div>
+                ))}
+              </div>
+            </>
+          )}
         </section>
 
         {/* Category Filter Pills (Filters Trending Crafts by Tag) */}
@@ -411,10 +450,11 @@ export function CraftMasterHomeScreen({
               <p className="text-body-sm font-semibold text-on-surface">
                 No trending crafts found for "{selectedCategory}"
               </p>
+              {/* Navigate to the full Courses catalog so the user can browse all crafts */}
               <button
                 type="button"
-                onClick={() => setSelectedCategory('All Studio')}
-                className="mt-1 px-3 py-1 rounded-full bg-primary text-on-primary text-xs font-semibold cursor-pointer"
+                onClick={() => handleTabClick('courses')}
+                className="mt-1 px-3 py-1 rounded-full bg-primary text-on-primary text-xs font-semibold cursor-pointer active:scale-95 transition-transform"
               >
                 View all crafts
               </button>

@@ -23,9 +23,18 @@ export const CraftMasterRegister: FC<CraftMasterRegisterProps> = ({ onLoginClick
   const [email, setEmail] = useState<string>('')
   const [phone, setPhone] = useState<string>('')
   const [password, setPassword] = useState<string>('')
+  const [confirmPassword, setConfirmPassword] = useState<string>('')
+  const [showPassword, setShowPassword] = useState<boolean>(false)
   const [termsAccepted, setTermsAccepted] = useState<boolean>(false)
   const [errorMessage, setErrorMessage] = useState<string>('')
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false)
+
+  // Live password validation rules for new accounts
+  const hasMinLength = password.length >= 8
+  const hasUppercase = /[A-Z]/.test(password)
+  const hasLowercase = /[a-z]/.test(password)
+  const hasNumber = /[0-9]/.test(password)
+  const isPasswordValid = hasMinLength && hasUppercase && hasLowercase && hasNumber
 
   // Handle registration form submit with Firebase Authentication & Firestore
   const handleAuthSubmit = async (e: FormEvent) => {
@@ -37,8 +46,15 @@ export const CraftMasterRegister: FC<CraftMasterRegisterProps> = ({ onLoginClick
       return
     }
 
-    if (password.length < 6) {
-      setErrorMessage('Password must be at least 6 characters.')
+    if (!isPasswordValid) {
+      setErrorMessage(
+        'Password must be at least 8 characters and include an uppercase letter, a lowercase letter, and a number.'
+      )
+      return
+    }
+
+    if (password !== confirmPassword) {
+      setErrorMessage('Passwords do not match. Please re-enter your password.')
       return
     }
 
@@ -295,20 +311,77 @@ export const CraftMasterRegister: FC<CraftMasterRegisterProps> = ({ onLoginClick
                 )}
               </div>
 
-              {/* Password Input for Firebase Auth */}
+              {/* Password Input with visibility toggle and live validation checklist */}
               <div>
                 <label className="block text-label-sm font-label-sm text-on-surface-variant mb-1" htmlFor="registerPasswordInput">
                   Password
                 </label>
+                <div className="relative">
+                  <input
+                    className="w-full pl-space-md pr-11 py-2 rounded-full bg-surface border border-outline-variant text-on-surface text-body-md font-body-md focus:border-primary focus:ring-1 focus:ring-primary outline-none transition"
+                    dir="ltr"
+                    id="registerPasswordInput"
+                    placeholder="••••••••"
+                    required
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                  <button
+                    aria-label="Toggle password visibility"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-on-surface-variant/70 hover:text-primary transition-colors cursor-pointer"
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    <span className="material-symbols-outlined text-lg">
+                      {showPassword ? 'visibility_off' : 'visibility'}
+                    </span>
+                  </button>
+                </div>
+
+                {/* Live password validation checklist */}
+                <div className="grid grid-cols-2 gap-1.5 mt-2 px-1 text-[11px]">
+                  {[
+                    { label: '8+ characters', met: hasMinLength },
+                    { label: 'Uppercase (A-Z)', met: hasUppercase },
+                    { label: 'Lowercase (a-z)', met: hasLowercase },
+                    { label: 'Number (0-9)', met: hasNumber },
+                  ].map((rule) => (
+                    <div
+                      key={rule.label}
+                      className={`flex items-center gap-1 font-medium transition-colors ${
+                        rule.met ? 'text-emerald-700' : 'text-on-surface-variant/75'
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-[14px]">
+                        {rule.met ? 'check_circle' : 'radio_button_unchecked'}
+                      </span>
+                      <span>{rule.label}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Confirm Password Input */}
+              <div>
+                <label className="block text-label-sm font-label-sm text-on-surface-variant mb-1" htmlFor="confirmPasswordInput">
+                  Confirm Password
+                </label>
                 <input
                   className="w-full px-space-md py-2 rounded-full bg-surface border border-outline-variant text-on-surface text-body-md font-body-md focus:border-primary focus:ring-1 focus:ring-primary outline-none transition"
-                  id="registerPasswordInput"
+                  dir="ltr"
+                  id="confirmPasswordInput"
                   placeholder="••••••••"
                   required
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  type={showPassword ? 'text' : 'password'}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
                 />
+                {confirmPassword.length > 0 && password !== confirmPassword && (
+                  <p className="text-[11px] text-red-600 font-medium mt-1 px-1">
+                    Passwords do not match.
+                  </p>
+                )}
               </div>
 
               {/* Terms & Conditions Checkbox */}
