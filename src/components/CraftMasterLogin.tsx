@@ -14,6 +14,9 @@ export const CraftMasterLogin: FC<CraftMasterLoginProps> = ({ onSignUpClick, onL
   const [identifier, setIdentifier] = useState<string>('')
   const [password, setPassword] = useState<string>('')
   const [showPassword, setShowPassword] = useState<boolean>(false)
+  // Keep inputs read-only until focused so the browser does not auto-fill saved credentials on load
+  const [emailUnlocked, setEmailUnlocked] = useState<boolean>(false)
+  const [passwordUnlocked, setPasswordUnlocked] = useState<boolean>(false)
   
   // Initialize rememberMe from localStorage
   const [rememberMe, setRememberMe] = useState<boolean>(() => {
@@ -152,6 +155,7 @@ export const CraftMasterLogin: FC<CraftMasterLoginProps> = ({ onSignUpClick, onL
 
           {/* Login Form Card */}
           <form
+            autoComplete="off"
             className="bg-surface-container-lowest/80 border border-outline-variant/30 rounded-lg p-space-lg shadow-sm space-y-space-md"
             onSubmit={handleSubmit}
           >
@@ -162,12 +166,16 @@ export const CraftMasterLogin: FC<CraftMasterLoginProps> = ({ onSignUpClick, onL
               </label>
               <div className="relative">
                 <input
-                  className="w-full h-12 px-space-md rounded-full bg-surface-container-low border border-outline-variant/50 text-body-md font-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none"
+                  autoComplete="off"
+                  className="w-full h-12 pl-space-md pr-12 rounded-full bg-surface-container-low border border-outline-variant/50 text-body-md font-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none"
+                  dir="ltr"
                   id="craft-identifier"
-                  placeholder="e.g. noa@craftmaster.art"
+                  placeholder="Enter your email"
+                  readOnly={!emailUnlocked}
                   type="text"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
+                  onFocus={() => setEmailUnlocked(true)}
                 />
                 <span className="material-symbols-outlined absolute right-4 top-3 text-outline-variant" data-icon="mail">
                   mail
@@ -182,12 +190,16 @@ export const CraftMasterLogin: FC<CraftMasterLoginProps> = ({ onSignUpClick, onL
               </label>
               <div className="relative">
                 <input
+                  autoComplete="new-password"
                   className="w-full h-12 pl-space-md pr-12 rounded-full bg-surface-container-low border border-outline-variant/50 text-body-md font-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none"
+                  dir="ltr"
                   id="craft-password"
-                  placeholder="••••••••••••"
+                  placeholder="Enter your password"
+                  readOnly={!passwordUnlocked}
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  onFocus={() => setPasswordUnlocked(true)}
                 />
                 <button
                   aria-label="Toggle password visibility"

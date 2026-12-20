@@ -120,7 +120,7 @@ export const CraftMasterRegister: FC<CraftMasterRegisterProps> = ({ onLoginClick
                 stars
               </span>
               <span className="text-label-md font-label-md text-primary" id="globalStarCountBadge">
-                14
+                0
               </span>
             </div>
           </div>
@@ -201,7 +201,7 @@ export const CraftMasterRegister: FC<CraftMasterRegisterProps> = ({ onLoginClick
                   <input
                     className="w-full px-space-md py-2 rounded-full bg-surface border border-outline-variant text-on-surface text-body-md font-body-md focus:border-primary focus:ring-1 focus:ring-primary outline-none transition"
                     id="firstNameInput"
-                    placeholder="Noa"
+                    placeholder="First name"
                     required
                     type="text"
                     value={firstName}
@@ -215,7 +215,7 @@ export const CraftMasterRegister: FC<CraftMasterRegisterProps> = ({ onLoginClick
                   <input
                     className="w-full px-space-md py-2 rounded-full bg-surface border border-outline-variant text-on-surface text-body-md font-body-md focus:border-primary focus:ring-1 focus:ring-primary outline-none transition"
                     id="familyNameInput"
-                    placeholder="Crafty"
+                    placeholder="Last name"
                     required
                     type="text"
                     value={familyName}
@@ -288,7 +288,7 @@ export const CraftMasterRegister: FC<CraftMasterRegisterProps> = ({ onLoginClick
                     <input
                       className="w-full px-space-md py-2 rounded-full bg-surface border border-outline-variant text-on-surface text-body-md font-body-md focus:border-primary focus:ring-1 focus:ring-primary outline-none transition"
                       id="emailInput"
-                      placeholder="noa@craftmaster.art"
+                      placeholder="Enter your email"
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
@@ -302,7 +302,7 @@ export const CraftMasterRegister: FC<CraftMasterRegisterProps> = ({ onLoginClick
                     <input
                       className="w-full px-space-md py-2 rounded-full bg-surface border border-outline-variant text-on-surface text-body-md font-body-md focus:border-primary focus:ring-1 focus:ring-primary outline-none transition"
                       id="phoneInput"
-                      placeholder="+1 (555) 234-5678"
+                      placeholder="Enter your phone number"
                       type="tel"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
@@ -321,7 +321,7 @@ export const CraftMasterRegister: FC<CraftMasterRegisterProps> = ({ onLoginClick
                     className="w-full pl-space-md pr-11 py-2 rounded-full bg-surface border border-outline-variant text-on-surface text-body-md font-body-md focus:border-primary focus:ring-1 focus:ring-primary outline-none transition"
                     dir="ltr"
                     id="registerPasswordInput"
-                    placeholder="••••••••"
+                    placeholder="Create a password"
                     required
                     type={showPassword ? 'text' : 'password'}
                     value={password}
@@ -371,7 +371,7 @@ export const CraftMasterRegister: FC<CraftMasterRegisterProps> = ({ onLoginClick
                   className="w-full px-space-md py-2 rounded-full bg-surface border border-outline-variant text-on-surface text-body-md font-body-md focus:border-primary focus:ring-1 focus:ring-primary outline-none transition"
                   dir="ltr"
                   id="confirmPasswordInput"
-                  placeholder="••••••••"
+                  placeholder="Confirm your password"
                   required
                   type={showPassword ? 'text' : 'password'}
                   value={confirmPassword}
