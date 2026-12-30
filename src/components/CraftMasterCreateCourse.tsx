@@ -1,12 +1,25 @@
 import { useState } from 'react'
 
+export interface CreatedCoursePayload {
+  title: string
+  difficulty: 'beginner' | 'intermediate' | 'master'
+  materialsText: string
+  steps: { id: number; title: string; description: string; attachment: string }[]
+  tags: string[]
+  showCreatorBadge: boolean
+  introText: string
+  author: string
+}
+
 /**
  * Props for CraftMasterCreateCourse component.
- * Allows parent components to handle closing, publishing, and navigation.
+ * Allows parent components to handle closing, publishing, creator identity, and navigation.
  */
 export interface CraftMasterCreateCourseProps {
+  creatorName?: string
+  userStars?: number
   onClose?: () => void
-  onPublish?: (courseData: Record<string, unknown>) => void
+  onPublish?: (courseData: CreatedCoursePayload) => void
   onNavigate?: (tab: 'home' | 'courses' | 'my-courses') => void
 }
 
@@ -20,10 +33,20 @@ export interface CraftMasterCreateCourseProps {
  *  - Background courses explorer canvas with bottom taskbar.
  */
 export function CraftMasterCreateCourse({
+  creatorName = 'Crafter',
+  userStars = 0,
   onClose,
   onPublish,
   onNavigate,
 }: CraftMasterCreateCourseProps) {
+  // Derive avatar initials from the signed-in creator's account name
+  const creatorInitials =
+    creatorName
+      .trim()
+      .split(/\s+/)
+      .map((part) => part[0]?.toUpperCase() || '')
+      .join('')
+      .slice(0, 2) || 'CM'
   // Modal visibility state (open by default in this view)
   const [isOpen, setIsOpen] = useState<boolean>(true)
 
@@ -133,6 +156,7 @@ export function CraftMasterCreateCourse({
         tags,
         showCreatorBadge,
         introText,
+        author: showCreatorBadge ? creatorName : 'Anonymous',
       })
     }
     handleClose()
@@ -160,7 +184,7 @@ export function CraftMasterCreateCourse({
             </span>
           </button>
           <div className="flex items-center gap-space-xs">
-            <div className="flex items-center gap-1 bg-surface-container px-space-xs py-1 rounded-full border border-outline-variant/40">
+            <div className="flex items-center gap-1 bg-surface-container px-space-sm py-1 rounded-full border border-outline-variant/40">
               <span
                 className="material-symbols-outlined text-primary text-[18px]"
                 data-icon="stars"
@@ -168,16 +192,8 @@ export function CraftMasterCreateCourse({
               >
                 stars
               </span>
-              <span className="text-label-md font-label-md text-primary font-bold">142</span>
+              <span className="text-label-md font-label-md text-primary font-bold">{userStars}</span>
             </div>
-            <button
-              type="button"
-              className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-surface-container transition-all text-on-surface-variant cursor-pointer"
-            >
-              <span className="material-symbols-outlined" data-icon="notifications">
-                notifications
-              </span>
-            </button>
           </div>
         </div>
       </header>
@@ -643,11 +659,11 @@ export function CraftMasterCreateCourse({
                   <div className="flex items-center justify-between pt-2 border-t border-outline-variant/40">
                     <div className="flex items-center gap-2">
                       <div className="w-7 h-7 rounded-full bg-primary text-on-primary flex items-center justify-center font-bold text-[12px]">
-                        NC
+                        {creatorInitials}
                       </div>
                       <div className="flex flex-col">
                         <span className="text-label-sm font-label-sm text-on-surface font-bold leading-none">
-                          Noa Crafty
+                          {creatorName}
                         </span>
                         <span className="text-[11px] text-tertiary font-medium">Master Host Profile</span>
                       </div>

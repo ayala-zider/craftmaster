@@ -8,6 +8,7 @@ import type { Course } from '../types/course'
 export interface CraftMasterCoursesScreenProps {
   courses?: Course[]
   userStars?: number
+  creatorName?: string
   onNavigate?: (tab: 'home' | 'courses' | 'my-courses') => void
   onCourseClick?: (courseId: string) => void
   onCreateCourseClick?: () => void
@@ -30,6 +31,7 @@ export interface CraftMasterCoursesScreenProps {
 export function CraftMasterCoursesScreen({
   courses = [],
   userStars = 0,
+  creatorName = 'Crafter',
   onNavigate,
   onCourseClick,
   onCreateCourseClick,
@@ -130,7 +132,7 @@ export function CraftMasterCoursesScreen({
     const createdCourse: Course = {
       id: `course-${Date.now()}`,
       title: newTitle.trim() || 'Untitled Craft Workshop',
-      author: 'You',
+      author: isCreatorBadgeOn ? creatorName : 'Anonymous',
       category: tags[0] || 'Craft',
       tags: [...tags],
       level:
